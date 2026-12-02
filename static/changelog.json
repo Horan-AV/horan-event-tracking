@@ -2,6 +2,27 @@
   "_about": "Change log shown in Settings. Each version lists what changed. 'fulfils' lists the request IDs (from Export requests) it completes - those requests are marked done when this version is installed. A change with 'credit' shows who suggested it (from the optional Name/Alias and Company they gave). 'ai' says how the version was made: which AI model wrote it, as recorded in the development logs.",
   "versions": [
     {
+      "version": "1.37.1",
+      "date": "2026-12-02",
+      "title": "Shorter wording, and Stock is now Inventory",
+      "changes": [
+        {
+          "text": "Shorter, plainer wording across the dashboard, Inventory, Global Scan, vendors and Settings — less explanation, more room."
+        },
+        {
+          "text": "Stock is now called Inventory where it means the whole section (the sidebar, its page, “in Inventory”); “stock” stays for items (“add to stock”)."
+        },
+        {
+          "text": "The Scan page is Global Scan in the sidebar and on its heading."
+        },
+        {
+          "text": "Dashboard tiles: Upcoming, On hire, Overdue, In quarantine."
+        }
+      ],
+      "fulfils": [],
+      "ai": "Written by Claude (Anthropic) using Claude Code, directed and tested by James Horan"
+    },
+    {
       "version": "1.37.0",
       "date": "2026-11-27",
       "title": "Day rate rules, changing invoice numbers, and scanning barcodes onto a job",

@@ -22,7 +22,7 @@ Prep and event tracking for AV and event hire companies, made by Horan AV. It ru
 
 > **Open source, written with AI.** This project is published under the [MIT licence](LICENSE). Almost all of its code and documentation was written by an AI model, Anthropic's Claude, directed and tested by James Horan (Horan AV). The full details, including which model wrote each version, are in [AI_DISCLOSURE.md](AI_DISCLOSURE.md) and in the app under **Settings → Updates → Change log**.
 
-- **Stock**: what you own, day rates, replacement values and weights.
+- **Inventory**: what you own, day rates, replacement values and weights.
 - **Units**: track individual units by scanning their existing barcodes, or number them automatically (e.g. K12-001 to K12-010). You can then add, remove or quarantine a specific one without creating new stock items.
 - **Brands**: record each item's brand, then search and filter stock by it.
 - **Quarantine**: take a unit, or a quantity of bulk stock, out of service with a reason. It stops counting as available until it's returned.
@@ -41,7 +41,7 @@ Prep and event tracking for AV and event hire companies, made by Horan AV. It ru
   - The prep list nests accessories and cable runs under their item and adds a **Totals to pull** list, so XLRs from speakers and cable runs show as one figure. It also includes the power summary.
 - **Zoho Books**: one click on a job creates the invoice in Zoho Books as a draft, for a customer that already exists in Zoho. The dashboard lists returned jobs that are ready to invoice.
 - **Vendors and sub-hire**: keep the companies you hire from, mark stock as sub-hired from one of them (or sub-hire extra of kit you own), and every job lists what to order from whom.
-- **Images**: add photos to any stock item. The main one shows in Stock and when adding kit to a job.
+- **Images**: add photos to any stock item. The main one shows in Inventory and when adding kit to a job.
 - **Your look**: light and dark logos, your own app icon, light and dark mode with your own colours, and your own fonts.
 - **Server mode**: run it on a Linux server with no screen (Ubuntu, Debian, Fedora…), and everyone uses it from their own browser.
 - **Settings**: company details, Zoho Books, network access, and **update the software** from a file.
@@ -210,7 +210,7 @@ All in **Settings → Customisation**.
 - Tick **Colour it to match the text** for single-colour icons so they follow light and dark mode. Leave it off to keep a coloured icon's colours.
 - Category icons show in the stock list and when adding items to a job.
 
-**Scan sounds.** Replace the beeps for **Scan successful**, **Warning** and **Scan failed** with your own sound.
+**Sounds.** Replace the beeps for **Scan successful**, **Warning** and **Scan failed** with your own sound.
 - Formats: MP3, WAV, or the open formats Ogg (Vorbis or Opus), FLAC and WebM, up to 2 MB.
 - Short clips work best.
 - **▶ Test** plays a sound, and **Use the beep** goes back to the standard beep.
@@ -235,9 +235,9 @@ The prep list keeps its own layout.
 
 ## Barcode labels
 
-**Print barcodes** is on every item's page, and on the Stock page (under **More**) for everything in the current list (filter by category, brand or search first).
+**Print barcodes** is on every item's page, and on the Inventory page (under **More**) for everything in the current list (filter by category, brand or search first).
 
-**Every barcode in use** (Stock → **More**) lists every barcode the system knows — each unit's, each item's own code, and the code that closes a flight case — with what it's on. Search it by code or item.
+**Every barcode in use** (Inventory → **More**) lists every barcode the system knows — each unit's, each item's own code, and the code that closes a flight case — with what it's on. Search it by code or item.
 - **What prints:** a label for each unit's own barcode, and the item code for items counted by quantity, as many copies as you like.
 - **Label stock:** A4 sheets (65, 24, 21 or 14 per page, e.g. Avery L7651, L7159, L7160, L7163) or label printer rolls (62 × 29, 57 × 32 or 50 × 25 mm).
 - **Part-used sheets:** skip the labels already used.
@@ -251,7 +251,7 @@ The prep list keeps its own layout.
 - **Invoice number prefix:** invoice numbers are the prefix plus the job number, e.g. `INV-HAV-1001`.
   - **Change one invoice's number:** on the job, **Change** next to *Invoice number* — type your own (e.g. to match an old system), or go back to the number the current rule gives it. Two invoices can't share a number. A number you give before the invoice is issued is kept when it is.
   - **Renumber issued invoices:** changed the prefix? **Renumber issued invoices to this rule…** (under the prefix) shows each invoice's old and new number, then changes them. Any that would clash with another invoice's number are left as they are. Invoices already in Zoho Books keep their old number there until you send them again.
-- **Payment terms (days):** set each invoice's due date.
+- **Global Payment Terms (Days):** set each invoice's due date.
 - A client can have their own **Invoice number prefix** and **Payment terms** (Due on receipt, Net 7 to Net 90, or Due end of next month): edit the client. Theirs are used instead of these. The terms show next to the due date on the invoice, and go into exports and Zoho.
 - **Payment details** and **Invoice terms** are printed on every invoice.
 
@@ -340,7 +340,7 @@ If Zoho's total ever differs from the app's, you'll get a warning. That usually 
 
 ## Units and quarantine
 
-**Units.** Open an item in **Stock** and give each unit its own barcode in one of two ways:
+**Units.** Open an item in **Inventory** and give each unit its own barcode in one of two ways:
 
 - **Scan barcodes to track units.** Scan the label already on each unit with a USB or Bluetooth scanner. Each scan adds one unit with that barcode, and you can add a serial number before each scan. Duplicates are rejected, and so is a code another item already uses, with a message saying which item.
 - **Number them automatically.** Units are numbered from the item's code, for example `AUD-K12-001`.
@@ -352,7 +352,7 @@ After that, you can:
 - use **+ Add units** to add more, numbered automatically or with a single barcode you type or scan;
 - use **×** to remove a unit that's been sold, lost or written off.
 
-Scan any unit or item code into the **Stock** search box and press Enter to jump straight to that item.
+Scan any unit or item code into the **Inventory** search box and press Enter to jump straight to that item.
 
 The owned quantity always matches the unit list. Bulk items like cables can stay as a simple quantity.
 
@@ -411,7 +411,7 @@ Without users, everything works as before, and changes are recorded as "This com
 
 Add **their price per day** to see your margin and the cost of each order.
 
-- Sub-hire items never show as short. In Stock and the job's equipment search they're tagged **Sub-hire · vendor name**.
+- Sub-hire items never show as short. In Inventory and the job's equipment search they're tagged **Sub-hire · vendor name**.
 - Each job has a **Sub-hire to order** card, grouped by vendor with quantities and an estimated cost.
 - The prep list marks sub-hire lines and adds a **Sub-hire — order in** table with In and Back tick boxes.
 - A vendor's page lists their items and every upcoming job that uses their kit.
@@ -425,7 +425,7 @@ How they behave:
 - They sit alongside your own units, but they're not counted as owned. The card header reads e.g. **2 owned · 2 usable · +4 sub-hired**.
 - Any job on those dates can use them. Availability, the availability grid and the dashboard count them only on the days you have them.
 - Their barcodes scan for check out / in like your own.
-- Stock shows **+4 sub** next to the owned count.
+- Inventory shows **+4 sub** next to the owned count.
 - **Edit** changes the dates or vendor. **×** removes one when it goes back, and **Remove ended hires** clears out finished ones. Removing them never changes what you own.
 
 **Sub-hiring extra of something you own.** Say you own 2 K12s but a job needs 6. On the job, the K12 line shows **Short** with a **Sub-hire** button. Choose how many to hire in (4), who from, and optionally what they charge per day. The line then reads **+4 sub-hire · vendor**:
@@ -442,12 +442,12 @@ To have it offered automatically, set **Sub-hire from** (and their price) on the
 
 Open a stock item and drop photos onto **Images**, or click to choose them. You can add up to 20 per item.
 - They're resized to a sensible size as they're added.
-- The first is the **main** image; use **Make main** to change it. It shows as a thumbnail in Stock and when adding kit to a job.
+- The first is the **main** image; use **Make main** to change it. It shows as a thumbnail in Inventory and when adding kit to a job.
 - Click an image to see it full size.
 
 ## Kinds of stock
 
-Stock is split into three tabs, each with only the fields that matter to it. Every item can also have a **Brand** (e.g. QSC, Shure). The brand shows next to the name, can be searched, and has its own **All brands** filter. It also comes in from Current RMS CSV imports when there's a brand or manufacturer column.
+Inventory is split into three tabs, each with only the fields that matter to it. Every item can also have a **Brand** (e.g. QSC, Shure). The brand shows next to the name, can be searched, and has its own **Brand** filter. It also comes in from Current RMS CSV imports when there's a brand or manufacturer column.
 
 
 | Kind | What you record |
@@ -457,7 +457,7 @@ Stock is split into three tabs, each with only the fields that matter to it. Eve
 | **Power distribution** | Fixed distros and boxes without a length: **number of sockets**, socket type, amp rating, and what it plugs into. |
 | **Packages** | A set of stock items added to a job together, e.g. "Sennheiser 4-way RF rack". See below. |
 
-**Packages.** Under **Stock → Packages**, add a package, then add the items in it with how many of each per package.
+**Packages.** Under **Inventory → Packages**, add a package, then add the items in it with how many of each per package.
 - Each item brings its linked items as usual, shown as a tree under it. **Untick** any this package doesn't need, and they're left out every time the package goes on a job. For example, untick the receiver PSUs when the rack runs off its own power distro, so you don't have to delete them from the prep sheet each time.
 - Give the package a **price per day** to charge one price for everything in it, or leave it at 0 to charge each item at its own rate.
 - On a job the package is one line with its contents underneath ("in package"). Changing the number of packages scales everything inside it.
@@ -466,16 +466,16 @@ Stock is split into three tabs, each with only the fields that matter to it. Eve
 **Sizes.** Equipment and power items have an optional **Size** (width × depth × height) and a **shape** (box or round). These are used by the room planner. The **cm / mm** switch next to **Size** changes the units you type and see. Each device remembers its choice, and sizes are converted, so nothing is lost when you switch.
 
 **Subcategories.** Give items a **Subcategory** under their category, e.g. **Lighting › IP rated**, **Lighting › Wash** or **Lighting › Hybrid**:
-- Stock and the availability grid group items by category, then subcategory.
+- Inventory and the availability grid group items by category, then subcategory.
 - The category filter lists each subcategory under its category, so you can pick all lighting or just the IP-rated fixtures.
 - Subcategories are included in search, on the job's equipment search, on the prep list, and in CSV import (a `Subcategory` or `Sub group` column) and export.
 
-**Rename and arrange categories.** Open **Stock → More → Rename & arrange categories**, or press the ✎ on a category's header in the Stock list:
+**Rename and arrange categories.** Open **Inventory → More → Rename & arrange categories**, or press the ✎ on a category's header in the Inventory list:
 - Type a new name and press Enter to rename a category or subcategory on every item, archived ones too. Renaming to a name that already exists merges the two (you're asked first).
 - Drag a category onto another to put it inside as a subcategory. Its own subcategories become "Name - Subcategory".
 - **Move…** does the same without dragging (handy on a phone), moves a subcategory to another category, or makes it a main category.
 
-**Folding categories.** The Stock list shows one line per category with how many items are in it. Click a category (or subcategory) to open or close it, or use **Expand all** / **Collapse all**. Each device remembers which are open. Searching, or picking a category or brand, shows everything that matches.
+**Folding categories.** The Inventory list shows one line per category with how many items are in it. Click a category (or subcategory) to open or close it, or use **Expand all** / **Collapse all**. Each device remembers which are open. Searching, or picking a category or brand, shows everything that matches.
 
 **Kinds of equipment.** When adding or editing equipment, first choose **what kind of item it is**. Only the details that matter for that kind are shown:
 
@@ -513,7 +513,7 @@ Cables can have individual barcodes, one per cable, while staying grouped by len
 - **Number all 40** gives every cable of that length a numbered barcode, which you can scan over later.
 - Each barcode can be edited, quarantined (⚠) or removed (×).
 
-Once a length has barcodes, its owned quantity is the number of barcodes, and the cable's total follows. Scanning a cable's barcode at check-out ticks that exact cable, and the Scan page and Stock search find it too. Lengths without barcodes stay counted as a quantity.
+Once a length has barcodes, its owned quantity is the number of barcodes, and the cable's total follows. Scanning a cable's barcode at check-out ticks that exact cable, and the Scan page and Inventory search find it too. Lengths without barcodes stay counted as a quantity.
 
 ## Cable runs
 
@@ -531,7 +531,7 @@ Set the default in **Settings → Electrical → Power & cable runs**. You can s
 
 ## Stage decks
 
-1. In **Stock**, open each deck item, e.g. "Stage Deck 2m × 1m", and fill in **Deck width** and **Deck depth**.
+1. In **Inventory**, open each deck item, e.g. "Stage Deck 2m × 1m", and fill in **Deck width** and **Deck depth**.
 2. On a job, click **+ Stage**, or type e.g. `stage 6x4` in the Add equipment box.
 3. Enter the width, depth and how many identical stages you need. Choose which deck sizes to use and, optionally, the **legs** and how many per deck. The height is just a label, e.g. "40cm".
 
@@ -539,13 +539,13 @@ It works out the layout using the **fewest decks**, only from decks free on the 
 
 - If the size can't be built exactly from your decks, it tells you the nearest size it can build. For example, 7 × 3.5m from 2×1 and 1×1 decks becomes 7 × 4m.
 - The stage appears on the job as one line with its decks and legs underneath. Changing the number of stages scales everything.
-- Anything linked to a deck in Stock is added too.
+- Anything linked to a deck in Inventory is added too.
 
 ### Clamps and skirts
 
-- **Bolts and nuts instead of clamps:** if your decks bolt together, choose **Joined with: Bolts and nuts** when adding the stage or in its plan. Pick the bolt and nut items (anything in Stock with "bolt", "nut", "washer" or "fixing" in its name) and how many bolts go in each joint. Each joint you pick (the same dots as clamps) adds that many bolts and nuts to the job, and the prep list says so.
-- **Clamps:** add a clamp item to Stock with "clamp" in its name, e.g. "Stage Deck Clamp". After you add a stage, its plan opens. Every joint between two decks shows as a dot, with one per metre of shared edge. **Click a dot to add a clamp** and click it again to remove it. **Clamp every joint** and **Clear clamps** do them all at once. Each clamp is added to the job's list straight away. You can also tick **Clamp every joint now** when adding the stage.
-- **Skirts:** open each skirt item in Stock and fill in its **Skirt length** (e.g. 3, 2 and 1 for 3m, 2m and 1m skirts). Also fill in its **Skirt height** (cm), **Skirt style** (e.g. Box pleat, Ruched) and **Skirt colour**. If you leave the height blank, it's read from the name, e.g. "Stage Skirt 40cm × 3m".
+- **Bolts and nuts instead of clamps:** if your decks bolt together, choose **Joined with: Bolts and nuts** when adding the stage or in its plan. Pick the bolt and nut items (anything in Inventory with "bolt", "nut", "washer" or "fixing" in its name) and how many bolts go in each joint. Each joint you pick (the same dots as clamps) adds that many bolts and nuts to the job, and the prep list says so.
+- **Clamps:** add a clamp item to stock with "clamp" in its name, e.g. "Stage Deck Clamp". After you add a stage, its plan opens. Every joint between two decks shows as a dot, with one per metre of shared edge. **Click a dot to add a clamp** and click it again to remove it. **Clamp every joint** and **Clear clamps** do them all at once. Each clamp is added to the job's list straight away. You can also tick **Clamp every joint now** when adding the stage.
+- **Skirts:** open each skirt item in Inventory and fill in its **Skirt length** (e.g. 3, 2 and 1 for 3m, 2m and 1m skirts). Also fill in its **Skirt height** (cm), **Skirt style** (e.g. Box pleat, Ruched) and **Skirt colour**. If you leave the height blank, it's read from the name, e.g. "Stage Skirt 40cm × 3m".
 - When adding a stage or in its plan, choose the skirt's **Height, Style and Colour**. These boxes only offer combinations you actually have in stock. Typing a stage height such as "60cm" picks the matching skirt height for you.
 - Choose which sides get a skirt (front, left and right by default). Click a side on the plan or tick it. It works out the pieces for each side from the stage's perimeter, using the fewest pieces and then the least overlap. For example, a 4m side gets 3m + 1m.
 - Reopen the plan any time with **plan, clamps & skirts** on the stage's line.
@@ -568,10 +568,10 @@ Every job shows its **hire period** and **due-back date**, e.g. "13 days hire ·
 A job goes **Overdue** automatically when kit is still out after its return date. Kit counts as still out if the job is **On hire**, or if items were scanned out and haven't all been scanned back in. For example, a 13-day hire due back on the 13th is overdue on the 14th if the kit isn't back. Overdue shows in these places:
 - on the job, with a red banner saying how many days late it is;
 - in **Jobs**, with an **Overdue · 2 days** tag and an **Overdue** filter;
-- on the dashboard, under **Overdue returns**;
+- on the dashboard, under **Overdue**;
 - stamped on the printed prep list.
 
-To give some grace, set **Settings → Company information → Jobs → Days' grace before a hire is overdue**, e.g. 2. To clear it, check the kit in and set the job to Returned. If the hire was extended, change the end date instead.
+To give some grace, set **Settings → Company information → Jobs → Grace period**, e.g. 2 (days). To clear it, check the kit in and set the job to Returned. If the hire was extended, change the end date instead.
 
 ## Checking out and in (scanning)
 
@@ -593,7 +593,7 @@ When everything is checked, you're offered **Mark job as On hire** (out) or **Re
 
 ## Flight cases
 
-Add them under **Stock → Flight cases**. Each case has an outside size, an inside size (so you know what fits) and an empty weight. Give each case its own barcode under **Units**.
+Add them under **Inventory → Flight cases**. Each case has an outside size, an inside size (so you know what fits) and an empty weight. Give each case its own barcode under **Units**.
 
 - **Made for an item** (e.g. an SQ5 case for the SQ5). The case becomes a free linked accessory of that item, so it goes on a job with it, shows under it on the prep list and is scanned like any other item.
 - **General** (a trunk, a cable case). At **check out**, scanning it asks **Load flight case?**. Everything you scan after that is recorded as packed in it. A banner shows the case being packed, with its item count and weight.
@@ -604,7 +604,7 @@ Add them under **Stock → Flight cases**. Each case has an outside size, an ins
 
 ## Return on investment and day rates
 
-Every equipment, power and flight case item has a **Return on investment** card on its page. For kit you haven't bought yet, use **Stock → More → ROI calculator**.
+Every equipment, power and flight case item has a **Return on investment** card on its page. For kit you haven't bought yet, use **Inventory → More → ROI calculator**.
 
 **What it's earned** (for items in stock). This comes from confirmed, on-hire, returned and invoiced jobs:
 - revenue and unit-days out over the last 12 months, and since its first hire;
@@ -647,23 +647,23 @@ On a job, **Documents → Terms of hire** prints your terms for that job, with t
 
 A job has two patches, each with its own sheet to print: **Documents → Lighting patch** and **Documents → Audio patch** (or the **DMX** / **RF** tag on a line). The **Lighting / Audio** buttons at the top switch between them.
 
-**In Stock**, say whether an item is **audio, lighting or neither** (Edit → *Is it audio or lighting?*). Only what matters for it is shown: audio has *Wireless* and *Radio band*, and a desk or stage box its **Inputs & outputs** card; lighting has its **DMX channel modes** card on its page — each mode's name and how many channels it uses (e.g. Standard 16, Extended 24). The first mode is the one a light gets when it's added to a patch.
+**In Inventory**, say whether an item is **audio, lighting or neither** (Edit → *Is it audio or lighting?*). Only what matters for it is shown: audio has *Wireless* and *Radio band*, and a desk or stage box its **Inputs & outputs** card; lighting has its **DMX channel modes** card on its page — each mode's name and how many channels it uses (e.g. Standard 16, Extended 24). The first mode is the one a light gets when it's added to a patch.
 
 **The lighting patch:**
 - **+ Add lights:** choose the light, how many, its channel mode, the universe and (if you like) the address to start from, and a label (e.g. "Wash" numbers them Wash 1, Wash 2…). They're given the next free addresses in that universe, in order, each taking its mode's channels. If the universe runs out of room you're asked whether to put the rest in the next universe with room, add them without an address, or cancel.
 - **Change anything:** type a different universe or address, or change a light's **Mode** (each light has its own, if the fixture has more than one). If that makes it overlap another light — or run past 512 — you're asked whether to use the next free address, move it to another universe, or keep it there (it's then flagged).
 - **On the prep list:** lights you add that aren't already on the job are added to it when you save, on a line marked **from the lighting patch** that follows the patch. Lights already on the job show on the patch by themselves; if more are added to the job later, the patch offers to **Patch** them.
 - **Auto-address** gives every light without an address the next free one; **Sort by address** puts the list in order.
-- **Radio frequencies (audio patch):** tick **Wireless** on radio mics, in-ears and transmitters in Stock (and add their **Radio band**, e.g. `K51 606–670 MHz`). Each unit gets a frequency in MHz and a label. The same frequency twice, two closer than 300 kHz, or one outside the band is flagged. It doesn't work out intermodulation — use your manufacturer's tools for that.
+- **Radio frequencies (audio patch):** tick **Wireless** on radio mics, in-ears and transmitters in Inventory (and add their **Radio band**, e.g. `K51 606–670 MHz`). Each unit gets a frequency in MHz and a label. The same frequency twice, two closer than 300 kHz, or one outside the band is flagged. It doesn't work out intermodulation — use your manufacturer's tools for that.
 - **Audio inputs and outputs:** a list of channels with the source, scribble strip, mic/DI, stand, analogue box, input, 48V and notes, and the outputs and where they go. **+ Add 8** adds eight channels at a time, numbered on from the last.
   - **Mics and DIs from stock:** start typing in **Mic / DI** and pick from your stock (a ✓ shows it's a stock item). When you save, they go on the job — and so the prep list — as many as the patch uses beyond what's already on the job, on a line marked **from the audio patch** that follows the patch as you change it. They're charged at the item's day rate; change the price on the line if you like.
-  - **The desk and stage boxes:** give them **Inputs & outputs** in Stock (see below), add them to the job, then choose them under **Audio — desk & stage boxes**. Each input then has a list of physical inputs — e.g. Ch 1 = Local 1, Ch 2 = SB1 In 2 — and each output a list of the desk's outputs (Main L/R, Aux, Group, Matrix, FX) and its physical outputs. **Patch in order** gives every line without an input the next free one. An input used twice is flagged, as is having more inputs than the desk has channels.
+  - **The desk and stage boxes:** give them **Inputs & outputs** in Inventory (see below), add them to the job, then choose them under **Audio — desk & stage boxes**. Each input then has a list of physical inputs — e.g. Ch 1 = Local 1, Ch 2 = SB1 In 2 — and each output a list of the desk's outputs (Main L/R, Aux, Group, Matrix, FX) and its physical outputs. **Patch in order** gives every line without an input the next free one. An input used twice is flagged, as is having more inputs than the desk has channels.
   - **Analogue stage boxes and multicores:** add one with a name, a label (e.g. "Drum sub") and its number of inputs and outputs. Choose a line's channel in the **Analogue box** column (Drum sub In 3). If the line already has an **Input**, the box channel is plugged into that; if not, choose it in the **Input** column next to it (SB1 In 14) — or in the routing matrix. Taking a line off the box leaves its input as it was. Outputs work the same way: an output line can go out on an analogue box output (Drum sub Out 1, fed from Local out 5). Each channel is plugged in on its own, so they needn't be in order.
-  - **Scribble strips:** if the desk has a character limit (set in Stock), a name too long for it gets a suggested short name in *grey italics* — e.g. "Lead Vocal" → "Ld Vox" for 6 characters. Type over it to use your own; clear it to go back to the suggestion. Names that fit are left blank. The patch sheet prints whichever is used.
+  - **Scribble strips:** if the desk has a character limit (set in Inventory), a name too long for it gets a suggested short name in *grey italics* — e.g. "Lead Vocal" → "Ld Vox" for 6 characters. Type over it to use your own; clear it to go back to the suggestion. Names that fit are left blank. The patch sheet prints whichever is used.
   - **Routing matrix:** at the bottom, **Show** opens a grid of lines against inputs (and, under **Outputs**, buses against physical outputs). Click a square to patch it and the lists above change to match; click again to unpatch. A line has one input and a socket one bus, so clicking moves it from wherever it was. For a line on an analogue box, clicking a desk or stage box input plugs that box channel into it (○). **Analogue boxes** shows each analogue box's inputs and outputs against the sockets they plug into.
   - **Columns:** each table has a **Columns** menu to hide what you don't need. It's remembered for you on that device, and the printed patch sheet leaves the same columns out.
 
-**Inputs & outputs (Stock).** On a mixing desk's or stage box's page, the **Inputs & outputs** card says what it is and lists its sockets: in or out, a name (e.g. "Local", or "In" on a stage box), the type (XLR, stereo line, AES…) and how many. A desk also has its number of input channels, how many characters its scribble strips show, and its number of Aux, Group, Matrix and FX outputs (plus Main L/R). **Start from** fills in a preset — Allen & Heath SQ-5, AR2412 or AB168 — to check against the manual and adjust.
+**Inputs & outputs (Inventory).** On a mixing desk's or stage box's page, the **Inputs & outputs** card says what it is and lists its sockets: in or out, a name (e.g. "Local", or "In" on a stage box), the type (XLR, stereo line, AES…) and how many. A desk also has its number of input channels, how many characters its scribble strips show, and its number of Aux, Group, Matrix and FX outputs (plus Main L/R). **Start from** fills in a preset — Allen & Heath SQ-5, AR2412 or AB168 — to check against the manual and adjust.
 - **Print lighting sheet** / **Print audio sheet** prints that patch: lights sorted by universe and address, with their mode; frequencies in order; and the audio setup, inputs and outputs.
 
 ## Calendar feed
@@ -726,7 +726,7 @@ Links **chain**. If a handheld mic brings a receiver, and the receiver brings a 
 Linked quantities **round up to whole items**. Set 0.5 receivers per handheld for dual receivers: 3 handhelds gives 2 receivers.
 
 
-1. Open the item in **Stock**, for example *QSC K12.2 Speaker*.
+1. Open the item in **Inventory**, for example *QSC K12.2 Speaker*.
 2. Under **Linked accessories**, choose an item, enter the quantity *per speaker*, and click **Link**. Repeat for each accessory.
 3. Tick **Charge** if the accessory should be billed at its own day rate. Otherwise it's included free.
 
@@ -743,7 +743,7 @@ Linking only affects items added to a job *after* you set up the link.
 ## First steps
 
 1. **Settings**: add your logo, company details, VAT number, terms and payment details.
-2. **Stock**: add items, or **More → Import CSV** from a Current RMS product export. Then link accessories.
+2. **Inventory**: add items, or **More → Import CSV** from a Current RMS product export. Then link accessories.
 3. **New job**: you can also press `N` anywhere. Pick a client and dates (and start and end times if you like), then type in the "Add equipment" box. Each result shows how many are free for those dates and how many accessories are linked. You can also scan (or type) a barcode — a unit's or the item's own code — and press Enter to add that item.
 4. Move the job through its statuses: Enquiry → Quotation → Provisional → Confirmed → On hire → Returned → Invoiced.
 
@@ -896,4 +896,4 @@ On a Mac, drag the app from Applications to the Bin. On Linux (or a Terminal ins
 - **Your browser opens the wrong app.** Set a default browser in System Settings, or run `HORAN_RMS_BROWSER=firefox horan-rms`.
 
 ---
-Horan Event Tracking v1.37.0 · © 2026 Horan AV (James Horan) · MIT licence · written with AI — see [AI_DISCLOSURE.md](AI_DISCLOSURE.md)
+Horan Event Tracking v1.37.1 · © 2026 Horan AV (James Horan) · MIT licence · written with AI — see [AI_DISCLOSURE.md](AI_DISCLOSURE.md)
