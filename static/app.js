@@ -16,7 +16,7 @@ function catOptions(list, selected) {
     cats[c] ||= new Set();
     if (p.subcategory) cats[c].add(p.subcategory);
   }
-  return '<option value="">All categories</option>' + Object.keys(cats).sort((a, b) => a.localeCompare(b)).map((c) =>
+  return '<option value="">Categories</option>' + Object.keys(cats).sort((a, b) => a.localeCompare(b)).map((c) =>
     `<option value="${esc(c)}" ${selected === c ? 'selected' : ''}>${esc(c)}</option>`
     + [...cats[c]].sort((a, b) => a.localeCompare(b)).map((sc) => {
       const v = c + SUB_SEP + sc;
@@ -1188,14 +1188,12 @@ async function renderDashboard(view) {
         <li>Create a job, add equipment, and print the prep list.</li>
       </ol></div><div style="height:16px"></div>` : ''}
     <div class="tiles">
-      <div class="card tile"><div class="label">Going out</div><div class="value">${d.going_out.length}</div>
-        <div class="note">Jobs starting in the next 7 days</div></div>
-      <div class="card tile"><div class="label">On hire now</div><div class="value">${d.out_now.length}</div>
-        <div class="note">${plural(d.counts.out || 0, 'job')} dispatched</div></div>
-      <div class="card tile ${d.overdue.length ? 'alert' : ''}"><div class="label">Overdue returns</div>
-        <div class="value">${d.overdue.length}</div><div class="note">Past their return date</div></div>
+      <div class="card tile"><div class="label">Upcoming</div><div class="value">${d.going_out.length}</div></div>
+      <div class="card tile"><div class="label">On hire</div><div class="value">${d.out_now.length}</div></div>
+      <div class="card tile ${d.overdue.length ? 'alert' : ''}"><div class="label">Overdue</div>
+        <div class="value">${d.overdue.length}</div></div>
       <a class="card tile tile-link ${d.quarantine_units ? 'warn' : ''}" href="/quarantine"><div class="label">In quarantine</div>
-        <div class="value">${num(d.quarantine_units)}</div><div class="note">Units out of service</div></a>
+        <div class="value">${num(d.quarantine_units)}</div></a>
     </div>
     <div class="grid-2">
       <div class="card"><header><h2>Next 14 days</h2><a href="/jobs">All jobs →</a></header>
@@ -1218,7 +1216,7 @@ async function renderDashboard(view) {
               <td><strong>${esc(s.name)}</strong><br><span class="muted">From ${esc(fmtDate(s.first_date, true))} · own ${num(s.owned)}${s.quarantined ? `, ${num(s.quarantined)} in quarantine` : ''}</span></td>
               <td class="n"><span class="badge ${s.firm ? 'bad' : 'warn'}">${s.firm ? 'Short' : 'Provisional'} ${num(s.short_by)}</span></td>
             </tr>`).join('')}</tbody></table>`
-          : '<div class="empty">No shortages — everything booked is covered.</div>'}
+          : '<div class="empty">No reported shortages</div>'}
         </div>
         <div class="card"><header><h2>Ready to invoice</h2><span class="muted">${d.zoho_connected ? 'send from the job' : '<a href="/settings/zoho">connect Zoho</a>'}</span></header>
           ${d.ready_to_invoice.length ? `<table class="table"><tbody>${d.ready_to_invoice.map((j) => `
@@ -1414,7 +1412,7 @@ function itemTable(job, kind) {
   return `<div class="table-wrap"><table class="table items">
     <thead><tr><th>${KIND_LABEL[kind]}</th><th class="n">Qty</th><th class="n">${rental ? 'Day rate' : 'Price'}</th>
       ${rental ? '<th class="n">Days</th>' : ''}<th class="n">Disc %</th><th class="n">Total</th>
-      ${rental ? '<th>Stock</th>' : ''}<th></th></tr></thead>
+      ${rental ? '<th>Inventory</th>' : ''}<th></th></tr></thead>
     <tbody>${body}
     <tr class="sub"><td colspan="${rental ? 5 : 4}" class="muted">Subtotal</td><td class="n"><strong>${money(job.totals[kind])}</strong></td>${rental ? '<td></td>' : ''}<td></td></tr>
     </tbody></table></div>`;
@@ -1451,7 +1449,7 @@ function powerCard(j) {
   if (!pw.has_data) {
     return `<div class="card"><header><h2>Power</h2></header><div class="body">
       <p class="muted" style="margin:0">Give equipment a power draw (watts or amps), and give your leads and distros their sockets
-      (in Stock), and this job gets a power check: load, supplies needed and socket counts.</p></div></div>`;
+      (in Inventory), and this job gets a power check: load, supplies needed and socket counts.</p></div></div>`;
   }
   const phase = pw.supply.phases === 3 ? ' (spread across 3 phases)' : '';
   return `<div class="card power"><header><h2>Power</h2>${pw.watts ? `<span class="muted">≈ ${num(pw.watts)} W · ${num(pw.amps)} A</span>` : ''}</header><div class="body">
@@ -1549,7 +1547,7 @@ function drawJob(view) {
         <div class="card">
           <div class="add-bar">
             <div class="picker">
-              <input id="pick-q" placeholder="${S.addSection ? `Add to ${esc((j.sections.find((x) => x.id === S.addSection) || {}).name || '')} — search stock…` : 'Add equipment — type to search your stock…'}" autocomplete="off" aria-label="Search stock">
+              <input id="pick-q" placeholder="${S.addSection ? `Add to ${esc((j.sections.find((x) => x.id === S.addSection) || {}).name || '')} — search Inventory…` : 'Add equipment — type to search Inventory…'}" autocomplete="off" aria-label="Search stock">
               <input id="pick-qty" type="number" min="1" step="1" value="1" aria-label="Quantity to add" title="Quantity">
               <div class="pick-results" hidden></div>
             </div>
@@ -1707,7 +1705,7 @@ async function sendToZoho(view, kind = 'invoice') {
 async function cableRunModal(view, prefill = {}) {
   const types = S.cableTypes = await get('/cable-types');
   if (!types.length) {
-    toast('No cables set up yet. In Stock, give your cables a cable type (e.g. XLR) and a length.', 'error');
+    toast('No cables set up yet. In Inventory, give your cables a cable type (e.g. XLR) and a length.', 'error');
     return;
   }
   const type0 = prefill.type && types.some((t) => t.type === prefill.type) ? prefill.type : types[0].type;
@@ -1866,12 +1864,12 @@ async function stageEditor(view, itemId) {
         <option value="bolts" ${join === 'bolts' ? 'selected' : ''}>Bolts and nuts</option></select></label>
       ${join === 'clamps' ? (extras.clamps.length ? `<label class="field"><span>Clamp item</span><select data-e="clamp">${extras.clamps.map((c) => `<option value="${c.id}" ${c.id === clampId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
         <p class="muted small">Click a joint on the plan to add or remove a clamp.</p>`
-        : '<p class="banner warn">No clamp items in Stock yet. Add one (with “clamp” in its name, e.g. “Stage Deck Clamp”) to place clamps.</p>')
+        : '<p class="banner warn">No clamp items in Inventory yet. Add one (with “clamp” in its name, e.g. “Stage Deck Clamp”) to place clamps.</p>')
       : (extras.fixings.length ? `<div class="form-grid tight"><label class="field half"><span>Bolt</span><select data-e="bolt">${fixOpts(boltId)}</select></label>
           <label class="field half"><span>Nut</span><select data-e="nut">${fixOpts(nutId, 'No nut / captive')}</select></label>
           <label class="field half"><span>Bolts per joint</span><input data-e="per" type="number" min="1" max="20" step="1" value="${perJoint}"></label></div>
         <p class="muted small">Click a joint on the plan to bolt it. ${points.length ? `${num(points.length * perJoint)} bolts${nutId ? ` and ${num(points.length * perJoint)} nuts` : ''} per stage.` : ''}</p>`
-        : '<p class="banner warn">No bolts in Stock yet. Add them as items with “bolt” and “nut” in their names (e.g. “M10 Deck Bolt”, “M10 Nut”).</p>')}
+        : '<p class="banner warn">No bolts in Inventory yet. Add them as items with “bolt” and “nut” in their names (e.g. “M10 Deck Bolt”, “M10 Nut”).</p>')}
       ${fixingId() ? `<div class="btn-row"><button class="btn small" data-e="all" ${points.length === joints.length ? 'disabled' : ''}>${join === 'bolts' ? 'Bolt' : 'Clamp'} every joint</button>
         <button class="btn small" data-e="none" ${points.length ? '' : 'disabled'}>Clear</button></div>` : ''}
       <h3>Skirts ${sk && sk.perimeter ? `<span class="muted">${num(sk.perimeter)} m of ${num(2 * (meta.width + meta.depth))} m perimeter</span>` : ''}</h3>
@@ -1879,7 +1877,7 @@ async function stageEditor(view, itemId) {
         ${skirtSelects(choice, 'data-e-sk')}
         <div class="field"><span>Skirt lengths to use</span><div class="deck-list">${choice.pool.map((s) => `<label class="check"><input type="checkbox" data-e-skirt="${s.id}" ${skirtIds.has(s.id) ? 'checked' : ''}> ${esc(s.name)} <span class="muted">(${num(s.skirt_len)}m, own ${num(s.quantity)})</span></label>`).join('')}</div></div>
         ${sk ? `<p class="small">${esc(skirtBreakdown(sk))}</p>` : ''}`
-        : '<p class="banner warn">No skirts in Stock yet. Open a skirt item in Stock and fill in “Skirt length”.</p>'}
+        : '<p class="banner warn">No skirts in Inventory yet. Open a skirt item in Inventory and fill in “Skirt length”.</p>'}
       <h3>On the prep list${qty > 1 ? ` <span class="muted">(${num(qty)} stages)</span>` : ''}</h3>
       <table class="table compact"><tbody>${kids().map((k) => `<tr><td>${esc(k.description)}</td><td class="n"><strong>${num(k.quantity)}</strong></td></tr>`).join('') || '<tr><td class="muted">Nothing yet</td></tr>'}</tbody></table>`;
   };
@@ -1904,7 +1902,7 @@ async function stageEditor(view, itemId) {
     }, 250);
   };
   const toggleJoint = (key) => {
-    if (!fixingId()) { toast(join === 'bolts' ? 'Add a bolt item to Stock first (e.g. “M10 Deck Bolt”).' : 'Add a clamp item to Stock first (e.g. “Stage Deck Clamp”).', 'error'); return; }
+    if (!fixingId()) { toast(join === 'bolts' ? 'Add a bolt item to stock first (e.g. “M10 Deck Bolt”).' : 'Add a clamp item to stock first (e.g. “Stage Deck Clamp”).', 'error'); return; }
     const i = points.findIndex((p) => ptKey(p) === key);
     if (i >= 0) points.splice(i, 1);
     else points.push(joints.find((p) => ptKey(p) === key));
@@ -1915,7 +1913,7 @@ async function stageEditor(view, itemId) {
     if (j) { toggleJoint(ptKey(j.dataset.clamp.split(',').map(Number))); return; }
     const sd = e.target.closest('[data-skirt-side]');
     if (sd) {
-      if (!extras.skirts.length) { toast('Add a skirt to Stock first (fill in its “Skirt length”).', 'error'); return; }
+      if (!extras.skirts.length) { toast('Add a skirt to stock first (fill in its “Skirt length”).', 'error'); return; }
       const s = sd.dataset.skirtSide;
       sides.has(s) ? sides.delete(s) : sides.add(s);
       draw(); save(); return;
@@ -1954,7 +1952,7 @@ async function stageEditor(view, itemId) {
 async function stageModal(view, prefill = {}) {
   const [decks, flat, extras] = await Promise.all([get('/stage-decks'), get('/products?flat=1'), get('/stage-extras')]);
   if (!decks.length) {
-    toast('No stage decks yet. In Stock, open your decks and give them a width and depth (e.g. 2 × 1).', 'error');
+    toast('No stage decks yet. In Inventory, open your decks and give them a width and depth (e.g. 2 × 1).', 'error');
     return;
   }
   const legs = flat.filter((p) => p.item_type === 'equipment' && !(p.deck_w > 0) && /leg|foot|feet|riser/i.test(p.name + ' ' + p.category));
@@ -1972,17 +1970,17 @@ async function stageModal(view, prefill = {}) {
       <div class="field half"><span>Skirts</span>${extras.skirts.length
         ? `<div class="side-checks">${SIDES.map((sd) => `<label class="check"><input type="checkbox" data-s-side="${sd}" ${sd === 'back' ? '' : 'checked'}> ${SIDE_LABEL[sd]}</label>`).join('')}</div>
            <div data-s="skirtsel"></div>`
-        : '<small class="muted">Give a skirt item a “Skirt length” in Stock to work out skirts here.</small>'}</div>
+        : '<small class="muted">Give a skirt item a “Skirt length” in Inventory to work out skirts here.</small>'}</div>
       <div class="field half"><span>Joined with</span>
         <select data-s="join"><option value="clamps">Clamps</option><option value="bolts" ${!extras.clamps.length && extras.fixings.length ? 'selected' : ''}>Bolts and nuts</option></select>
         <div data-s="join-clamps">${extras.clamps.length
           ? `<select data-s="clamp">${extras.clamps.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>`
-          : '<small class="muted">Add a clamp item to Stock (with “clamp” in its name) to place clamps.</small>'}</div>
+          : '<small class="muted">Add a clamp item to stock (with “clamp” in its name) to place clamps.</small>'}</div>
         <div data-s="join-bolts" hidden>${extras.fixings.length
           ? `<select data-s="bolt" aria-label="Bolt">${extras.fixings.map((c) => `<option value="${c.id}" ${/bolt/i.test(c.name) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
              <select data-s="nut" aria-label="Nut"><option value="">No nut / captive</option>${extras.fixings.map((c) => `<option value="${c.id}" ${/\bnut/i.test(c.name) && !/bolt/i.test(c.name) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
              <label class="check">Bolts per joint <input data-s="perjoint" type="number" min="1" max="20" step="1" value="2" style="width:64px"></label>`
-          : '<small class="muted">Add bolts and nuts to Stock (with “bolt” and “nut” in their names) to use them.</small>'}</div>
+          : '<small class="muted">Add bolts and nuts to stock (with “bolt” and “nut” in their names) to use them.</small>'}</div>
         <label class="check"><input type="checkbox" data-s="clamp_all"> Fix every joint now</label>
         <small class="muted">Or pick joints by clicking them on the plan after adding.</small></div>
     </div>
@@ -2123,7 +2121,7 @@ function drawPicker() {
   const res = pickMatches();
   const runRows = runSuggestion();
   if (!res.length) {
-    box.innerHTML = runRows || `<div class="empty">${S.jobAvail.length ? 'No stock matches.' : 'You haven’t added any stock yet.'} <a href="/stock">Manage stock</a></div>`;
+    box.innerHTML = runRows || `<div class="empty">${S.jobAvail.length ? 'No stock matches.' : 'You haven’t added any stock yet.'} <a href="/stock">Manage inventory</a></div>`;
   } else {
     S.pickIdx = Math.min(S.pickIdx, res.length - 1);
     box.innerHTML = res.map((p, i) => {
@@ -2207,7 +2205,7 @@ function bindJob(view) {
           title: kind === 'service' ? 'Add labour / service' : 'Add sale item',
           fields: [
             { name: 'description', label: 'Description', required: true,
-              placeholder: kind === 'service' ? 'e.g. AV technician (day)' : 'e.g. Gaffer tape' },
+              placeholder: kind === 'service' ? 'e.g. AV technician (day)' : '' },
             { name: 'quantity', label: 'Quantity', type: 'number', step: 'any', min: 0, half: true },
             { name: 'unit_price', label: 'Unit price', type: 'number', step: '0.01', min: 0, half: true },
           ],
@@ -2390,8 +2388,7 @@ async function renderAvailability(view) {
   if (!S.avail.start) S.avail.start = todayISO();
 
   view.innerHTML = `<div class="page">
-    <div class="page-head"><div><h1>Availability</h1>
-      <div class="sub">Numbers show how many you have free each day after confirmed and on-hire jobs.</div></div></div>
+    <div class="page-head"><div><h1>Availability</h1></div></div>
     <div class="toolbar">
       <button class="btn" data-shift="-1" aria-label="Earlier">←</button>
       <input type="date" data-start value="${S.avail.start}" style="width:auto">
@@ -2453,7 +2450,7 @@ async function renderAvailability(view) {
     }).join('');
 
     $('[data-grid]', view).innerHTML = g.products.length ? `<table class="avail">
-      <thead><tr><th class="pname">Stock <small>owned</small></th>${head}</tr></thead>
+      <thead><tr><th class="pname">Inventory <small>owned</small></th>${head}</tr></thead>
       <tbody>
         ${jobRows ? `<tr class="grp"><td colspan="${g.dates.length + 1}">Jobs in this window</td></tr>${jobRows}` : ''}
         ${prodRows}
@@ -2479,7 +2476,7 @@ async function renderAvailability(view) {
 async function renderStock(view) {
   S.stockTab = S.stockTab || 'equipment';
   view.innerHTML = `<div class="page">
-    <div class="page-head"><div><h1>Stock</h1><div class="sub">Everything you hire out.</div></div>
+    <div class="page-head"><div><h1>Inventory</h1></div>
       <div class="actions">
         <details class="more-menu"><summary class="btn">More ▾</summary><div class="more-panel" role="menu">
           <button type="button" data-cats>Rename &amp; arrange categories…</button>
@@ -2546,7 +2543,7 @@ async function renderStock(view) {
     const brands = [...new Set(mine.map((p) => (p.brand || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     if (S.stockBrand && !brands.includes(S.stockBrand)) S.stockBrand = '';
     $('[data-brand]', view).hidden = !brands.length;
-    $('[data-brand]', view).innerHTML = `<option value="">All brands</option>` + brands.map((c) => `<option ${c === S.stockBrand ? 'selected' : ''}>${esc(c)}</option>`).join('');
+    $('[data-brand]', view).innerHTML = `<option value="">Brand</option>` + brands.map((c) => `<option ${c === S.stockBrand ? 'selected' : ''}>${esc(c)}</option>`).join('');
     const q = S.stockQuery.toLowerCase();
     const list = mine.filter((p) => catMatch(p, S.stockCat)
       && (!S.stockBrand || (p.brand || '').trim() === S.stockBrand)
@@ -2797,7 +2794,7 @@ async function renderPackage(view, p) {
   for (const x of choices) (byCat[x.category || 'Uncategorised'] ||= []).push(x);
   const comps = p.components || [];
   view.innerHTML = `<div class="page">
-    <div class="page-head"><div><a class="crumb" href="/stock">← Stock</a>
+    <div class="page-head"><div><a class="crumb" href="/stock">← Inventory</a>
       <h1>${esc(p.name)}</h1><div class="sub">${esc(['Package', p.brand, catLabel(p), p.sku].filter(Boolean).join(' · '))}${p.archived ? ' · Archived' : ''}</div></div>
       <div class="actions"><button class="btn" data-print-labels="${p.id}">Print barcodes</button><button class="btn" data-edit>Edit</button>
         ${p.archived ? '<button class="btn" data-unarchive>Restore</button>' : '<button class="btn danger" data-remove>Delete</button>'}</div></div>
@@ -2896,7 +2893,7 @@ async function renderCable(view, p) {
   const ql = p.quarantine || [];
   const activeLengths = p.lengths.filter((l) => !l.archived);
   view.innerHTML = `<div class="page">
-    <div class="page-head"><div><a class="crumb" href="/stock">← Stock</a>
+    <div class="page-head"><div><a class="crumb" href="/stock">← Inventory</a>
       <h1>${esc(p.name)}</h1><div class="sub">Cable · ${esc(p.cable_type)}${p.category ? ' · ' + esc(catLabel(p)) : ''}${p.archived ? ' · Archived' : ''}</div></div>
       <div class="actions"><button class="btn" data-print-labels="${p.id}">Print barcodes</button><button class="btn" data-edit>Edit</button>
         ${p.archived ? '<button class="btn" data-unarchive>Restore</button>' : '<button class="btn danger" data-remove>Delete</button>'}</div></div>
@@ -3191,7 +3188,7 @@ async function renderProduct(view, id) {
       <button class="btn primary small" data-acc-add>Link</button>
     </div></div>`;
   view.innerHTML = `<div class="page">
-    <div class="page-head"><div><a class="crumb" href="/stock">← Stock</a>
+    <div class="page-head"><div><a class="crumb" href="/stock">← Inventory</a>
       <h1>${esc(p.name)}</h1><div class="sub">${esc([TYPE_ONE[p.item_type] ? (p.item_type === 'power' ? 'Power distribution' : p.item_type === 'case' ? 'Flight case' : (KIND_SHORT[p.equip_kind] || 'Equipment')) : '', p.brand, catLabel(p), p.sku].filter(Boolean).join(' · '))}${p.archived ? ' · Archived' : ''}</div></div>
       <div class="actions">
         <a class="btn" href="/availability">Availability grid</a>
@@ -3472,7 +3469,7 @@ function imagesCard(p) {
       <figcaption>${i === 0 ? '<span class="muted">Main</span>' : `<button type="button" class="btn small" data-img-main="${im.id}">Make main</button>`}
         <button type="button" class="icon-btn" data-img-del="${im.id}" title="Remove image" aria-label="Remove image">×</button></figcaption></figure>`).join('')}</div>` : ''}
     <label class="drop-hint" data-img-drop style="display:block;margin-top:${imgs.length ? 10 : 0}px;cursor:pointer">
-      <strong>Add images</strong> — drop photos here or click to choose. The main one shows in Stock and when adding to jobs.
+      <strong>Add images</strong> — drop photos here or click to choose. The main one shows in Inventory and when adding to jobs.
       <input type="file" accept="image/png,image/jpeg,image/webp" multiple data-img-file hidden></label>
   </div></div>`;
 }
@@ -3548,7 +3545,7 @@ async function scanUnitsModal(p, refresh) {
     <div class="modal-body">
       <p class="muted" style="margin-top:0">Scan the barcode on each unit. Each scan adds one unit with that barcode.
         ${counted ? `<br><strong>You own ${num(p.quantity)} now, counted as a quantity — once you start, owned becomes the number of units scanned.</strong>` : ''}</p>
-      <input class="scan-input" data-code placeholder="Scan a barcode…" autocomplete="off" aria-label="Barcode">
+      <input class="scan-input" data-code placeholder="Barcode" autocomplete="off" aria-label="Barcode">
       <div class="scan-flash" data-flash aria-live="polite"></div>
       <label class="field" style="margin-top:10px"><span>Serial number for the next scan (optional)</span><input data-serial autocomplete="off"></label>
       <ul class="scan-log" data-log></ul>
@@ -3787,9 +3784,7 @@ async function subUnitsModal(p, unit = null) {
 const del_ = (p) => del(p);
 
 let audioCtx;
-const SOUND_KINDS = [['ok', 'Scan successful', 'Ticked off, or added to a flight case'],
-  ['warn', 'Warning', 'Already scanned, all already done, a free scan, or a flight case to load'],
-  ['error', 'Scan failed', 'Not on the job, unknown code, or in quarantine']];
+const SOUND_KINDS = [['ok', 'Scan successful', ''], ['warn', 'Warning', ''], ['error', 'Scan failed', '']];
 // MP3, WAV and open formats (Ogg Vorbis / Opus, FLAC, WebM); some phones send files without a type, so go by the extension too.
 const SOUND_EXT = { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/opus', flac: 'audio/flac', webm: 'audio/webm' };
 const soundCache = {};
@@ -4223,7 +4218,7 @@ async function renderPlan(view, jid) {
 
   view.innerHTML = `<div class="page plan-page">
     <div class="page-head"><div><a class="crumb" href="/job/${jid}">← ${esc(job.number)} ${esc(job.name)}</a><h1>Room plan</h1>
-      <div class="sub">Drag things to place them. Sizes come from each stock item (Stock → Edit → Size).${editable ? '' : ' <strong>This job is locked — view only.</strong>'}</div></div>
+      <div class="sub">Drag things to place them. Sizes come from each stock item (Inventory → Edit → Size).${editable ? '' : ' <strong>This job is locked — view only.</strong>'}</div></div>
       <div class="actions"><span class="muted small" data-save-state>${data.updated_at ? `Saved${data.updated_by ? ` by ${esc(data.updated_by)}` : ''}` : ''}</span>
         <div class="tabs" role="tablist">${[['top', 'Top down'], ['stage', 'Stage view'], ['both', 'Both']].map(([k, l]) => `<button data-pview="${k}">${l}</button>`).join('')}</div>
         <a class="btn" href="/print/${jid}/plan">Print</a></div></div>
@@ -4280,7 +4275,7 @@ async function renderPlan(view, jid) {
         <button class="btn small" data-rot="90">Rotate 90°</button>
         ${[...new Set(stageHeights)].map((h) => `<button class="btn small" data-on-stage="${h}">On the stage (${num(h)} m)</button>`).join('')}
         <button class="btn small" data-dup>Duplicate</button><button class="btn small danger" data-del-obj>Remove</button></div>` : ''}
-      <p class="wide muted small" style="margin:0">Position ${num(r2(o.x))} m from the left, ${num(r2(o.y))} m from the stage end.${o.nosize ? ' This item has no size in Stock yet, so it’s a 50 cm box — set its size in Stock for a truer plan.' : ''}</p>
+      <p class="wide muted small" style="margin:0">Position ${num(r2(o.x))} m from the left, ${num(r2(o.y))} m from the stage end.${o.nosize ? ' This item has no size in Inventory yet, so it’s a 50 cm box — set its size in Inventory for a truer plan.' : ''}</p>
     </div>`;
   };
   const drawAll = () => { drawRooms(); drawPalette(); drawCanvas(); drawInspector(); };
@@ -4433,7 +4428,7 @@ async function renderPlan(view, jid) {
 async function renderScan(view) {
   const mode = () => S.scanMode || 'in';
   view.innerHTML = `<div class="page check-page">
-    <div class="page-head"><div><h1>Scan</h1><div class="sub">Check things back in without opening the job, or look up where something is.</div></div></div>
+    <div class="page-head"><div><h1>Global Scan</h1></div></div>
     <div class="card scan-card"><div class="body">
       <div class="tabs scan-modes" role="tablist">
         <button type="button" data-mode="in" role="tab">Check in</button>
@@ -4452,8 +4447,8 @@ async function renderScan(view) {
     S.scanMode = m;
     $$('[data-mode]', view).forEach((b) => { b.classList.toggle('active', b.dataset.mode === m); b.setAttribute('aria-selected', String(b.dataset.mode === m)); });
     $('[data-mode-help]', view).textContent = m === 'in'
-      ? 'Scan an item and it’s checked back in to the job it went out on — no need to open the job.'
-      : 'Scan an item to see what it is and which job it’s on. Nothing is checked in or out.';
+      ? 'Scan to check item in.'
+      : 'Scan item to locate.';
     scan.focus();
   };
   const flashKind = (k) => (k === 'info' ? 'ok' : k === 'choose' ? 'warn' : k);
@@ -4537,7 +4532,7 @@ async function renderQuarantine(view) {
         <td class="mono">${esc(x.asset_number || '—')}</td><td class="n">${num(x.quantity)}</td><td>${esc(x.reason)}</td>
         <td>${esc(fmtDate(x.started_at.slice(0, 10)))}</td>
         <td class="n"><button class="btn small" data-release="${x.id}">Return to service</button></td></tr>`).join('')}</tbody></table></div>`
-      : '<div class="empty">Nothing in quarantine. To quarantine something, open it in Stock.</div>'}</div>
+      : '<div class="empty">Nothing in quarantine. To quarantine something, open it in Inventory.</div>'}</div>
     ${q.recent.length ? `<div class="card"><header><h2>Recently returned to service</h2></header><div class="table-wrap"><table class="table"><tbody>
       ${q.recent.map((x) => `<tr><td><a href="/product/${x.product_id}">${esc(x.product_name)}</a></td><td class="mono">${esc(x.asset_number || '')}</td>
         <td class="n">${num(x.quantity)}</td><td class="muted">${esc(x.reason)}</td><td class="muted">back ${esc(fmtDate(x.released_at.slice(0, 10)))}</td></tr>`).join('')}
@@ -4646,7 +4641,7 @@ async function renderContact(view, id) {
 /* ---------------------------------------------------------------- activity (who did what) */
 
 const initials = (name) => (name || '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-const KIND_LABEL_ACT = { job: 'Jobs', item: 'Job lines', scan: 'Check out / in', stock: 'Stock', contact: 'Clients', vendor: 'Vendors', settings: 'Settings', user: 'Sign-ins & users' };
+const KIND_LABEL_ACT = { job: 'Jobs', item: 'Job lines', scan: 'Check out / in', stock: 'Inventory', contact: 'Clients', vendor: 'Vendors', settings: 'Settings', user: 'Sign-ins & users' };
 
 function activityHTML(list, { showJob = true, showProduct = false } = {}) {
   if (!list.length) return '<div class="empty">Nothing recorded yet.</div>';
@@ -4756,11 +4751,11 @@ async function renderVendor(view, id) {
               <td class="n">${p.sub_hire_cost ? money(p.sub_hire_cost) : '—'}</td><td class="n">${money(p.day_rate)}</td></tr>`).join('')}</tbody></table></div>`
             : '<div class="empty">Nothing linked yet. <a href="#" data-add-item>Add a sub-hire item</a>, or open any stock item, tick “Sub-hired” and pick this vendor.</div>'}
         </div>
-        <div class="card"><header><h2>Coming up</h2><span class="muted">jobs using their kit</span></header>
+        <div class="card"><header><h2>Coming up</h2></header>
           ${v.upcoming.length ? `<table class="table"><thead><tr><th>Job</th><th>Dates</th><th>Item</th><th class="n">Qty</th></tr></thead><tbody>
             ${v.upcoming.map((j) => `<tr class="click" data-href="/job/${j.id}"><td><span class="mono muted">${esc(j.number)}</span><br><strong>${esc(j.name)}</strong> ${pill(j.status)}</td>
               <td>${esc(jobWhen(j))}</td><td>${esc(j.item)}</td><td class="n"><strong>${num(j.quantity)}</strong></td></tr>`).join('')}</tbody></table>`
-            : '<div class="empty">Nothing booked from them yet.</div>'}
+            : '<div class="empty">No upcoming bookings</div>'}
         </div>
       </div>
       <div class="card"><header><h2>Details</h2></header><div class="body"><dl class="kv">
@@ -5248,11 +5243,10 @@ async function renderSettings(view, tab = location.pathname.split('/')[2] || '')
         <div class="card settings-section" id="logo"><header><h2>Logo &amp; app icon</h2></header><div class="body">
           <p class="muted" style="margin-top:0">PNG, JPG, WebP or SVG. It’s scaled to fit — never cropped — and empty see-through edges are trimmed so it fills the space.
             The sidebar shows the version for the current mode; printed quotes and prep lists always use the light one.</p>
-          <p class="small" style="margin:0 0 12px"><strong>Best size:</strong> a wide logo about 3 : 1, e.g. <strong>1200 × 400 px</strong> (at least 600 px wide), or an SVG.
-            It’s shown up to <strong>200 × 96 px</strong> in the sidebar, <strong>220 × 64 px</strong> on documents and <strong>160 × 40 px</strong> on phones. Square logos work but show smaller.</p>
+          <p class="small" style="margin:0 0 12px"><strong>Recommended Dimensions:</strong> 1200 x 400px (3:1), Transparent PNG or SVG.</p>
           <div class="logo-pair">
             ${['light', 'dark'].map((vr) => { const has = vr === 'light' ? s.has_logo : s.has_logo_dark; return `<div class="logo-slot">
-              <h3>${vr === 'light' ? 'Light mode logo' : 'Dark mode logo'}</h3>
+              <h3>${vr === 'light' ? 'Light mode' : 'Dark mode'}</h3>
               <div class="logo-preview ${vr}">${has ? `<img src="/logo?variant=${vr}&v=${S.logoVersion || 0}" alt="${vr} mode logo">` : (vr === 'dark' && s.has_logo ? `<img src="/logo?variant=light&v=${S.logoVersion || 0}" alt="" style="opacity:.45">` : 'No logo yet')}</div>
               ${vr === 'dark' && !has ? `<p class="muted small" style="margin:6px 0 0">${s.has_logo ? 'Using the light logo. Add a version that reads well on dark backgrounds.' : 'Optional.'}</p>` : ''}
               ${has ? `<p class="muted small" style="margin:6px 0 0" data-logo-size="${vr}">&nbsp;</p>` : ''}
@@ -5263,24 +5257,22 @@ async function renderSettings(view, tab = location.pathname.split('/')[2] || '')
           <h3 class="net-h">App icon</h3>
           <div class="logo-row" style="padding:0;align-items:center">
             <div class="icon-preview"><img src="/app-icon-192.png?v=${S.logoVersion || 0}" alt="App icon"></div>
-              <div><p class="muted small" style="margin:0 0 8px">Used for the browser tab, a phone’s home screen (“Add to Home Screen”), and the app menu on Bazzite / Dock on a Mac.
-              <strong>Best size: square, 512 × 512 px or larger.</strong> Other shapes are fitted into a square with see-through edges.</p>
+              <div>
               <div class="actions"><label class="btn small">${s.has_icon ? 'Replace icon' : 'Choose icon'}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-icon hidden></label>
                 ${s.has_icon ? '<button type="button" class="btn danger small" data-icon-remove>Use the standard icon</button>' : ''}</div></div>
           </div>
           <h3 class="net-h">Brand colours</h3>
           <div class="swatches">
-            <label><input type="color" name="brand_primary" value="${esc(s.brand_primary)}"> Primary (green)</label>
-            <label><input type="color" name="brand_accent" value="${esc(s.brand_accent)}"> Accent (gold)</label>
+            <label><input type="color" name="brand_primary" value="${esc(s.brand_primary)}"> Primary</label>
+            <label><input type="color" name="brand_accent" value="${esc(s.brand_accent)}"> Accent</label>
             <label><input type="color" name="brand_grey" value="${esc(s.brand_grey)}"> Grey</label>
           </div>
         </div></div>
         <div class="card settings-section" id="appearance"><header><h2>Appearance</h2></header><div class="body">
           <label class="field"><span>Light or dark</span><select name="theme_default">
-            <option value="system" ${s.theme_default === 'system' ? 'selected' : ''}>Follow each device’s setting</option>
-            <option value="light" ${s.theme_default === 'light' ? 'selected' : ''}>Always light</option>
-            <option value="dark" ${s.theme_default === 'dark' ? 'selected' : ''}>Always dark</option></select>
-            <small>The default for every device. Anyone can still switch their own device with the moon button at the bottom of the sidebar.</small></label>
+            <option value="system" ${s.theme_default === 'system' ? 'selected' : ''}>Follow device setting</option>
+            <option value="light" ${s.theme_default === 'light' ? 'selected' : ''}>Light</option>
+            <option value="dark" ${s.theme_default === 'dark' ? 'selected' : ''}>Dark</option></select></label>
           <div class="theme-cols">
             ${['light', 'dark'].map((mode) => `<div class="theme-col ${mode}-col"><h3>${mode === 'light' ? 'Light mode' : 'Dark mode'}</h3>
               ${THEME_KEYS.map((k) => `<label class="colour-row"><span>${THEME_LABEL[k]}</span><input type="color" name="${mode}_${k}" value="${esc(themeColours(s)[mode][k])}" data-theme-col></label>`).join('')}
@@ -5290,18 +5282,18 @@ async function renderSettings(view, tab = location.pathname.split('/')[2] || '')
           <div class="font-pick">
             ${['body', 'heading'].map((k) => fontPickHTML(k, s[`font_${k}`], S.fonts || [])).join('')}
           </div>
-          <div class="font-sample" data-font-sample><div class="h">Annual Awards Dinner — Prep list</div><div class="b">4 × QSC K12.2 Speaker · 2 × 16A Extension Cable 10m · Stage 6m × 4m</div></div>
-          <p class="muted small" style="margin:10px 0 4px">Add your own font files (.woff2, .woff, .ttf or .otf). They’re saved with your data, so every device and printed document uses them.</p>
+          <div class="font-sample" data-font-sample><div class="h">Heading Text</div><div class="b">Secondary Text</div></div>
+          <p class="muted small" style="margin:10px 0 4px">(.woff2, .woff, .ttf or .otf).</p>
           <label class="btn small">Add font file…<input type="file" accept=".woff2,.woff,.ttf,.otf,font/*" data-font-upload hidden></label>
           ${(S.fonts || []).length ? `<ul class="font-list">${S.fonts.map((f) => `<li><span style="font-family:'HET Font ${f.id}'">${esc(f.name)}</span>
             <button type="button" class="btn small danger" data-font-del="${f.id}">Remove</button></li>`).join('')}</ul>` : ''}
           <style>${fontFaces((S.fonts || []).map((f) => `upload:${f.id}`))}</style>
         </div></div>
-        <div class="card settings-section" id="sounds" data-sounds-card><header><h2>Scan sounds</h2></header><div class="body"><p class="muted">Loading…</p></div></div>
+        <div class="card settings-section" id="sounds" data-sounds-card><header><h2>Sounds</h2></header><div class="body"><p class="muted">Loading…</p></div></div>
         <div class="card settings-section" id="icons" data-icons-card><header><h2>Icons</h2></header><div class="body"><p class="muted">Loading…</p></div></div>
         <div class="card settings-section wide-card" id="doc-layout" data-layout-card><header><h2>Quote &amp; invoice layout</h2><span class="muted small">for printing and PDFs</span></header><div class="body"><p class="muted">Loading…</p></div></div>
         <div class="card settings-section" id="company"><header><h2>Company</h2></header><div class="form-grid">
-          ${F('app_name', 'App name', { help: 'What this app is called in the sidebar, the browser tab, the sign-in page and on phones’ home screens. Your documents use the company name below.' })}
+          ${F('app_name', 'App name')}
           ${F('company_name', 'Company name (printed on documents)')}
           ${F('company_address', 'Address', { type: 'textarea', rows: 3 })}
           ${F('company_email', 'Email', { half: true })}${F('company_phone', 'Phone', { half: true })}
@@ -5315,9 +5307,9 @@ async function renderSettings(view, tab = location.pathname.split('/')[2] || '')
             List free (included) linked accessories on quotations. They always appear on the prep list.</label>
         </div></div>
         <div class="card settings-section" id="invoicing"><header><h2>Invoices</h2></header><div class="form-grid">
-          ${F('invoice_prefix', 'Invoice number prefix', { half: true, placeholder: 'e.g. INV-', help: 'Invoice numbers are this plus the job number, e.g. INV-HAV-1001.' })}
-          ${F('payment_terms_days', 'Payment terms (days)', { type: 'number', min: 0, max: 365, step: 1, half: true, help: 'Sets each invoice’s due date.' })}
-          ${F('payment_details', 'Payment details (printed on invoices)', { type: 'textarea', rows: 3, placeholder: 'Bank, sort code, account number…' })}
+          ${F('invoice_prefix', 'Invoice number prefix', { half: true, placeholder: 'e.g. INV-' })}
+          ${F('payment_terms_days', 'Global Payment Terms (Days)', { type: 'number', min: 0, max: 365, step: 1, half: true })}
+          ${F('payment_details', 'Payment details', { type: 'textarea', rows: 3, placeholder: 'Bank, sort code, account number…' })}
           ${F('invoice_terms', 'Invoice terms', { type: 'textarea', rows: 2 })}
           <div class="field" style="flex-basis:100%"><div class="actions"><button type="button" class="btn small" data-renumber>Renumber issued invoices to this rule…</button></div>
             <small>Changed the prefix? This gives invoices already issued the number the current rule (and each client’s own prefix) gives them. You see the changes first. A single invoice’s number can be changed on its job.</small></div>
@@ -5339,23 +5331,21 @@ async function renderSettings(view, tab = location.pathname.split('/')[2] || '')
           <p class="muted small" data-acc-how style="flex-basis:100%;margin:0">${accHow(s.accounting_software)}</p>
         </div></div>
         <div class="card settings-section" id="jobs-settings"><header><h2>Jobs</h2></header><div class="form-grid">
-          ${F('overdue_grace_days', 'Days’ grace before a hire is overdue', { type: 'number', min: 0, max: 60, step: 1, half: true,
-            help: 'A job with kit still out after its return date goes Overdue after this many days. 0 = the day after it’s due back.' })}
+          ${F('overdue_grace_days', 'Grace period', { type: 'number', min: 0, max: 60, step: 1, half: true })}
           ${F('case_close_code', 'Flight case close code', { half: true,
-            help: 'Scanning this at check-out closes whichever flight case is being packed. One code works for every case.' })}
+            help: 'Scan to close flight case during prep.' })}
           <div class="field" style="flex-basis:100%"><div class="close-code-label" data-close-preview>${barcodeSVG(s.case_close_code || 'CLOSE-CASE')}</div>
             <div class="actions" style="margin-top:6px"><button type="button" class="btn small" data-print-close>Print close-code label</button></div></div>
         </div></div>
         <div class="card settings-section" id="power"><header><h2>Power &amp; cable runs</h2></header><div class="form-grid">
           <label class="field half"><span>Default venue supply</span><select name="default_supply">${(meta.power_supplies || []).map((x) =>
-            `<option value="${x.key}" ${x.key === s.default_supply ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select>
-            <small>Each job can choose its own supply on its Power card.</small></label>
-          ${F('mains_voltage', 'Mains voltage', { type: 'number', min: 100, step: 1, half: true })}
+            `<option value="${x.key}" ${x.key === s.default_supply ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
+          ${F('mains_voltage', 'Standard Voltage', { type: 'number', min: 100, step: 1, half: true })}
           <label class="field half"><span>Cable runs — default preference</span><select name="cable_run_preference">
             <option value="excess" ${s.cable_run_preference !== 'joins' ? 'selected' : ''}>Less excess cable</option>
             <option value="joins" ${s.cable_run_preference === 'joins' ? 'selected' : ''}>Fewer joins</option></select>
-            <small>You can still switch for each run when adding it.</small></label>
-          ${F('safe_load_pct', 'Safe load (% of rating)', { type: 'number', min: 10, max: 100, step: 1, half: true, help: 'Plan to use at most this much of any supply or lead. 80% is a common rule of thumb.' })}
+            <small>Can be overridden per job</small></label>
+          ${F('safe_load_pct', 'Safe load (% of rating)', { type: 'number', min: 10, max: 100, step: 1, half: true })}
         </div></div>
       </div>
       <div>
@@ -5365,8 +5355,7 @@ async function renderSettings(view, tab = location.pathname.split('/')[2] || '')
         <div class="card settings-section" id="network" data-net-card><header><h2>Network access</h2></header><div class="body"><p class="muted">Loading…</p></div></div>
         <div class="card settings-section" id="tailscale" data-ts-card><header><h2>Remote access</h2><span class="muted small">with Tailscale</span></header><div class="body"><p class="muted">Loading…</p></div></div>
         <div class="card settings-section" id="update"><header><h2>Software update</h2><span class="pill">Version ${esc(meta.version)}</span></header>
-          ${!meta.can_update ? `<div class="body"><p class="muted" style="margin:0">Updates are installed on the computer running ${esc(appName())} (${esc(meta.server_name)}).</p>
-            <p class="muted small" style="margin:8px 0 0">If that’s a server with no screen, turn on server mode there once and admins can update it from here: run <code>horan-rms headless on</code>.</p></div>`
+          ${!meta.can_update ? `<div class="body"><p class="muted" style="margin:0">Updates are installed on ${esc(meta.server_name)}.</p></div>`
             : !meta.is_admin ? '<div class="body"><p class="muted" style="margin:0">Only an admin can install updates.</p></div>' : `<div class="body">
             ${meta.headless && meta.remote ? `<p class="small" style="margin-top:0"><span class="badge ok">Server</span> This installs the update on the server <strong>${esc(meta.server_name)}</strong>, so every device gets it.</p>` : ''}
             <p class="muted" style="margin-top:0">Choose the new ${esc(appName())} <code>.zip</code> file. Your data and the
@@ -5387,7 +5376,7 @@ async function renderSettings(view, tab = location.pathname.split('/')[2] || '')
         <div class="card settings-section" id="calendar" data-cal-card><header><h2>Calendar feed</h2></header><div class="body"><p class="muted">Loading…</p></div></div>
         <div class="card settings-section" id="money"><header><h2>Money &amp; numbering</h2></header><div class="form-grid">
           <label class="check" style="flex-basis:100%"><input type="checkbox" name="vat_registered" data-vat-reg ${s.vat_registered !== '0' ? 'checked' : ''}>
-            <span><strong>VAT registered</strong> — add VAT to quotes and invoices. Untick it if your business isn’t registered for VAT: no VAT is added or shown, and your VAT number is left off documents.</span></label>
+            <span><strong>VAT registered</strong></span></label>
           ${F('currency', 'Currency symbol', { half: true })}<div class="field half" data-vat-rate-wrap ${s.vat_registered === '0' ? 'hidden' : ''} style="padding:0">${F('vat_rate', 'VAT rate %', { type: 'number', step: 'any', min: 0 })}</div>
           ${F('job_prefix', 'Job number prefix', { half: true })}${F('next_job_number', 'Next job number', { type: 'number', min: 1, step: 1, half: true })}
         </div></div>
@@ -5731,7 +5720,7 @@ async function drawUsersCard(view) {
               help: 'What they type to sign in. Leave blank to make one from the name.' },
             { name: 'password', label: 'Password', type: 'password', required: true, half: true, placeholder: 'At least 8 characters',
               help: 'A few words together work well. They can change it later under Settings → Updates → Your details.' },
-            ...(first ? [] : [{ name: 'is_admin', label: 'Admin — can change settings and manage users', type: 'checkbox' }]),
+            ...(first ? [] : [{ name: 'is_admin', label: 'Admin', type: 'checkbox' }]),
           ],
           submitLabel: 'Add',
           onSubmit: (vals) => post('/users', { ...vals, username: vals.username.trim() || undefined, is_admin: !!Number(vals.is_admin) }),
@@ -5748,10 +5737,10 @@ async function drawUsersCard(view) {
           title: `Edit ${u.name}`,
           fields: [
             { name: 'name', label: 'Name', required: true, half: true },
-            { name: 'username', label: 'Username', required: true, half: true, help: 'What they type to sign in.' },
-            { name: 'password', label: 'New password', type: 'password', half: true, placeholder: 'Leave blank to keep it',
-              help: 'At least 8 characters. Setting one signs them out everywhere.' },
-            { name: 'is_admin', label: 'Admin — can change settings and manage users', type: 'checkbox' },
+            { name: 'username', label: 'Username', required: true, half: true },
+            { name: 'password', label: 'New password', type: 'password', half: true, placeholder: 'Leave blank to keep current password.',
+              help: 'At least 8 characters. User will be automatically logged out of all devices.' },
+            { name: 'is_admin', label: 'Admin', type: 'checkbox' },
             { name: 'active', label: 'Can sign in (untick to disable — their history is kept)', type: 'checkbox' },
           ],
           values: { name: u.name, username: u.username, is_admin: u.is_admin, active: u.active },
@@ -5886,7 +5875,7 @@ function httpsHTML(n) {
       : '<h3 class="net-h">HTTPS</h3><p class="muted small">Off — this connection isn’t encrypted. An admin can turn it on (Settings → Users → Network access).</p>';
   }
   return `<h3 class="net-h">HTTPS (encrypted connections)</h3>${failed}
-    <p class="net-status ${h.active ? 'on' : ''}"><span class="dot"></span><span>${h.active ? `On — other devices connect with https://, so passwords and data can’t be read on the network.${h.own ? ' Using your own certificate.' : ''}`
+    <p class="net-status ${h.active ? 'on' : ''}"><span class="dot"></span><span>${h.active ? `On — Please note this feature is buggy.${h.own ? ' Using your own certificate.' : ''}`
       : 'Off — other devices connect with plain http. Fine on a network you trust; turn this on if others share the network.'}</span></p>
     ${h.active ? '' : `<p class="muted small" style="margin:0 0 8px">The app makes its own certificate. Other devices show a “not secure” warning the first time, until you add the certificate to them (instructions appear here once it’s on).
       Their address changes from http:// to https://, and old links are sent to the new one. ${n.is_local ? 'This computer keeps working as it does now.' : 'This device will reload at the https:// address — accept the warning once to carry on.'}</p>`}
@@ -5916,8 +5905,8 @@ async function drawNetworkCard(view) {
   } else {
     const on = n.enabled && n.listening;
     body = `${n.fixed_host ? '<p class="banner warn">This copy was started with a fixed <code>--host</code>, so that setting decides who can connect.</p>' : ''}
-      <p class="net-status ${on ? 'on' : ''}"><span class="dot"></span>${on ? `On — phones, tablets and other computers on this network can use ${esc(appName())}.` : `Off — only this computer can use ${esc(appName())}.`}</p>
-      ${on ? `<p class="muted small" style="margin:0 0 6px">On another device connected to the same Wi-Fi or network, open:</p>${urls}` : ''}
+      <p class="net-status ${on ? 'on' : ''}"><span class="dot"></span>${on ? 'On' : `Off — only this computer can use ${esc(appName())}.`}</p>
+      ${on ? `<p class="muted small" style="margin:0 0 6px">Ensure the device is connected to the network, then enter the address below in its browser.</p>${urls}` : ''}
       <label class="check" style="margin:12px 0 8px"><input type="checkbox" data-net-on ${n.enabled ? 'checked' : ''}> Let other devices on this network connect</label>
       ${n.users ? `<p class="muted small" style="margin:4px 0 0">Everyone signs in with their own name and password (see Users), so no shared passcode is needed.</p><input type="hidden" data-net-pass value="">`
         : `<label class="field"><span>${n.has_passcode ? 'Change passcode' : 'Passcode'}</span><input type="password" data-net-pass autocomplete="new-password"
@@ -6508,7 +6497,7 @@ const ICON_LIB = {
 };
 // The sidebar, in order, with each item's own icon.
 const NAV_ICONS = [['new_job', 'New job', 'plus'], ['dashboard', 'Dashboard', 'dashboard'], ['jobs', 'Jobs & quotes', 'list'],
-  ['availability', 'Availability', 'calendar'], ['scan', 'Scan', 'barcode'], ['stock', 'Stock', 'box'], ['quarantine', 'Quarantine', 'shield'],
+  ['availability', 'Availability', 'calendar'], ['scan', 'Global Scan', 'barcode'], ['stock', 'Inventory', 'box'], ['quarantine', 'Quarantine', 'shield'],
   ['vendors', 'Vendors', 'store'], ['contacts', 'Clients', 'users'], ['activity', 'Activity', 'activity'], ['requests', 'Requests', 'bulb'],
   ['settings', 'Settings', 'gear']];
 
@@ -6549,7 +6538,7 @@ function drawSoundsCard(view) {
   $('.body', card).innerHTML = `<p class="muted" style="margin-top:0">Use your own sounds when scanning at check out, check in and on the Scan page.
       MP3, WAV, Ogg (Vorbis or Opus), FLAC or WebM, up to 2 MB — short clips (under a second) work best. Without one, the app beeps.</p>
     <ul class="icon-list sound-list">${SOUND_KINDS.map(([k, label, help]) => `<li>
-      <span class="icon-name"><strong>${esc(label)}</strong><br><span class="muted small">${esc(help)}</span>
+      <span class="icon-name"><strong>${esc(label)}</strong>${help ? `<br><span class="muted small">${esc(help)}</span>` : ''}
         ${cs[k] ? `<br><span class="small">🎵 ${esc(cs[k].name || 'your sound')}</span>` : '<br><span class="muted small">Standard beep</span>'}</span>
       <button type="button" class="btn small" data-sound-test="${k}" aria-label="Play the ${esc(label)} sound">▶ Test</button>
       <label class="btn small">${cs[k] ? 'Replace' : 'Upload'}…<input type="file" accept=".mp3,.wav,.ogg,.oga,.opus,.flac,.webm,audio/*" data-sound-file="${k}" hidden></label>
@@ -6588,7 +6577,7 @@ async function drawIconsCard(view) {
       <button type="button" class="btn small" data-icon-pick="${esc(target)}" data-icon-def="${esc(def)}" data-icon-label="${esc(label)}">Change…</button></li>`;
   $('.body', card).innerHTML = `<p class="muted" style="margin-top:0">Pick one of the built-in icons or upload your own (SVG or PNG, square works best). Icons follow light and dark mode unless you upload a coloured one and keep its colours.</p>
     <h3 class="net-h">Sidebar</h3><ul class="icon-list">${NAV_ICONS.map(([k, l, d]) => row(`nav:${k}`, l, d)).join('')}</ul>
-    <h3 class="net-h">Stock categories</h3>
+    <h3 class="net-h">Inventory categories</h3>
     ${cats.length ? `<ul class="icon-list">${cats.map((c) => row(catTarget(c), c, '')).join('')}</ul>
       <p class="muted small">Category icons show in the stock list and when adding items to a job.</p>` : '<p class="muted small">Add stock with categories first, then give each category an icon here.</p>'}`;
 }
@@ -6800,7 +6789,7 @@ async function renderRoi(view) {
   const [prods, b] = await Promise.all([get('/products'), get('/roi/benchmark')]);
   const cats = [...new Set(prods.filter((p) => ['equipment', 'power', 'case'].includes(p.item_type)).map((p) => p.category).filter(Boolean))].sort((x, y) => x.localeCompare(y));
   view.innerHTML = `<div class="page">
-    <div class="page-head"><div><a class="crumb" href="/stock">← Stock</a><h1>ROI calculator</h1>
+    <div class="page-head"><div><a class="crumb" href="/stock">← Inventory</a><h1>ROI calculator</h1>
       <div class="sub">Is it worth buying? What should it hire for? For something already in stock, open it and use its <strong>Return on investment</strong> card — it uses its real hire history.</div></div></div>
     <div class="card"><div class="body" data-roi></div></div></div>`;
   mountRoi($('[data-roi]', view), {
@@ -7466,7 +7455,7 @@ async function settleLight(P, l) {
 /** Ask which lights to add, and how. */
 function addLightsModal(P, preset = {}) {
   const fx = (P.fixtures || []).filter((f) => f.modes.length);
-  if (!fx.length) { toast('No lighting in stock yet: set an item to Lighting and give it its channel modes, in Stock', 'error'); return null; }
+  if (!fx.length) { toast('No lighting in stock yet: set an item to Lighting and give it its channel modes, in Inventory', 'error'); return null; }
   const first = fx.find((f) => f.id === preset.product_id) || fx[0];
   const last = P.lights.filter((l) => l.a).pop();
   const modeOpts = (f) => f.modes.map((m, i) => [i, `${m.name} — ${m.channels} ch`]);
@@ -7659,7 +7648,7 @@ function matrixCard(P, rig, pc) {
   } else if (kind === 'outputs') {
     const cols = [...rig.outs, ...rig.anOut], outs = P.audio.outputs;
     grid = !rig.buses.length ? '<p class="muted" style="margin:0">Choose the mixing desk (above) to route its outputs.</p>'
-      : !cols.length ? '<p class="muted" style="margin:0">The desk and stage boxes have no outputs in Stock.</p>'
+      : !cols.length ? '<p class="muted" style="margin:0">The desk and stage boxes have no outputs in Inventory.</p>'
       : `<table class="mx-grid">${head(cols, 'Bus')}<tbody>${rig.buses.map(([bus, name]) => `<tr><th class="mx-row">${esc(name)}</th>
         ${cols.map((c, k) => {
           const isAn = rig.target.has(c.ref), mine = (o) => (isAn ? o.abox === c.ref : o.phys === c.ref && !o.abox);
@@ -7671,7 +7660,7 @@ function matrixCard(P, rig, pc) {
   } else {   // analogue boxes: each channel against the sockets it can plug into
     const plugged = new Map();
     for (const x of P.audio.analogue) for (const [k, v] of Object.entries(x.map || {})) plugged.set(`${k[0]}|${v}`, `${x.id}:${k[0]}:${k.slice(1)}`);
-    const part = (rows, cols, dir, what) => (!rows.length ? '' : !cols.length ? `<p class="muted small">The desk and stage boxes have no ${what} in Stock.</p>`
+    const part = (rows, cols, dir, what) => (!rows.length ? '' : !cols.length ? `<p class="muted small">The desk and stage boxes have no ${what} in Inventory.</p>`
       : `<table class="mx-grid" style="margin-bottom:10px">${head(cols, dir === 'i' ? 'Box input' : 'Box output')}<tbody>${rows.map((x) => `<tr><th class="mx-row">${esc(x.label)}</th>
         ${cols.map((c, k) => {
           const on = rig.target.get(x.ref) === c.ref, other = !on && plugged.get(`${dir}|${c.ref}`);
@@ -7696,7 +7685,7 @@ async function renderBarcodes(view) {
   const KIND = { unit: 'Unit', item: 'Item code', close: 'Closes a flight case' };
   let q = '', kind = '';
   view.innerHTML = `<div class="page">
-    <div class="page-head"><div><a class="crumb" href="/stock">← Stock</a><h1>Barcodes</h1><div class="sub">Every barcode in use, and what it’s on.</div></div></div>
+    <div class="page-head"><div><a class="crumb" href="/stock">← Inventory</a><h1>Barcodes</h1><div class="sub">Every barcode in use, and what it’s on.</div></div></div>
     <div class="card"><div class="body">
       <div class="filters"><input type="search" data-bc-q placeholder="Search a code or an item…" aria-label="Search" style="flex:1;min-width:200px">
         <select data-bc-kind aria-label="Show"><option value="">Everything</option>${Object.entries(KIND).map(([k, l]) => `<option value="${k}">${l}s</option>`).join('')}</select>
@@ -7710,7 +7699,7 @@ async function renderBarcodes(view) {
       ${list.slice(0, 2000).map((x) => `<tr><td><strong class="mono">${esc(x.code)}</strong></td><td>${KIND[x.kind] || ''}</td>
         <td>${x.product_id ? `<a href="/product/${x.product_id}">${esc(x.name)}</a>` : esc(x.name)}</td><td class="muted">${esc(x.category || '')}</td><td class="muted small">${esc(x.notes || '')}</td></tr>`).join('')}
       </tbody></table>${list.length > 2000 ? '<p class="muted small">Showing the first 2,000 — search to narrow it down.</p>' : ''}`
-      : `<p class="empty">${all.length ? 'No barcodes match.' : 'No barcodes yet. Give an item a code, or its units barcodes, on its page in Stock.'}</p>`;
+      : `<p class="empty">${all.length ? 'No barcodes match.' : 'No barcodes yet. Give an item a code, or its units barcodes, on its page in Inventory.'}</p>`;
   };
   view.oninput = (e) => {
     if (e.target.matches('[data-bc-q]')) { q = e.target.value; draw(); }
@@ -7759,7 +7748,7 @@ async function renderPatch(view, jid, part = 'audio') {
       ${P.lights.length ? `<div class="table-wrap"><table class="table patch-table" data-tbl="dmx"><thead><tr><th data-col="fixture">Light</th><th data-col="label">Label</th><th data-col="mode">Mode</th><th class="n w-s" data-col="universe">Universe</th><th class="n w-s" data-col="address">Address</th><th class="n w-xs" data-col="to">To</th><th class="n w-xs" data-col="channels">Ch</th><th></th></tr></thead>
           <tbody>${lightRows}</tbody></table></div>
         <p class="muted small" style="margin:8px 0 0">Change an address, universe or mode and you’re asked what to do if it overlaps another light. Lights added here that aren’t already on the job are added to it — and the prep list — when you save.</p>`
-        : '<p class="muted" style="margin:0">No lights on the patch yet. <b>+ Add lights</b> to choose them from your stock — set an item to <b>Lighting</b> and give it its channel modes, in Stock.</p>'}
+        : '<p class="muted" style="margin:0">No lights on the patch yet. <b>+ Add lights</b> to choose them from your stock — set an item to <b>Lighting</b> and give it its channel modes, in Inventory.</p>'}
       ${P.lights_updated ? `<p class="muted small" style="margin:10px 0 0">Lighting patch last changed ${esc(fmtDate(P.lights_updated.at.slice(0, 10)))} ${esc(P.lights_updated.at.slice(11, 16))}${P.lights_updated.by ? ` by ${esc(P.lights_updated.by)}` : ''}.</p>` : ''}</div></div>`;
     const rfRows = P.rf.map((line) => line.units.map((u, i) => {
       const key = `${line.item_id}:${i}`;
@@ -7818,7 +7807,7 @@ async function renderPatch(view, jid, part = 'audio') {
         ${P.audio.boxes.map((b, i) => `<div class="rig-row"><select data-box="${i}" data-k="item_id" aria-label="Stage box">${boxes.map((c) => `<option value="${c.item_id}" ${b.item_id === c.item_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
           <input data-box="${i}" data-k="label" value="${esc(b.label || '')}" placeholder="Label, e.g. SB1 or Stage left" aria-label="Label">
           <button class="icon-btn" data-box-del="${i}" aria-label="Remove">×</button></div>`).join('') || '<p class="muted small" style="margin:0">None.</p>'}
-        ${boxes.length ? '<button class="btn small" data-box-add>+ Add a stage box</button>' : '<p class="muted small">No stage boxes on this job. Give one <b>Inputs &amp; outputs</b> in Stock and add it to the job.</p>'}
+        ${boxes.length ? '<button class="btn small" data-box-add>+ Add a stage box</button>' : '<p class="muted small">No stage boxes on this job. Give one <b>Inputs &amp; outputs</b> in Inventory and add it to the job.</p>'}
         <h3 class="net-h">Analogue stage boxes &amp; multicores</h3>
         <p class="muted small" style="margin:0 0 6px">Passive boxes and multicores. Choose a line’s channel in the <b>Analogue box</b> column, then which input of the desk or a stage box it’s plugged into — there, or in the routing matrix.</p>
         ${P.audio.analogue.map((x, i) => `<div class="rig-row an-row"><input data-an="${i}" data-k="name" value="${esc(x.name)}" placeholder="e.g. Stage box A" aria-label="Name">
@@ -7828,7 +7817,7 @@ async function renderPatch(view, jid, part = 'audio') {
           <span class="muted small">${num(Object.keys(x.map || {}).length)} plugged in</span>
           <button class="icon-btn" data-an-del="${i}" aria-label="Remove">×</button></div>`).join('')}
         <button class="btn small" data-an-add>+ Add an analogue box</button>`
-        : '<p class="muted" style="margin:0">Add the mixing desk (and any stage boxes) to this job, and give them <b>Inputs &amp; outputs</b> on their page in Stock, to choose each channel’s physical input from a list. Until then, type it.</p>'}
+        : '<p class="muted" style="margin:0">Add the mixing desk (and any stage boxes) to this job, and give them <b>Inputs &amp; outputs</b> on their page in Inventory, to choose each channel’s physical input from a list. Until then, type it.</p>'}
       </div></div>`;
     const mx = matrixCard(P, rig, pc);
     const scroll = $('.mx-wrap', view); const sx = scroll ? [scroll.scrollLeft, scroll.scrollTop] : null;

@@ -2,6 +2,15 @@
 
 Every version of Horan Event Tracking. The same list is in the app under **Settings → Change log**. The 🤖 line on each version says which AI model wrote it; see [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
 
+## 1.37.1 — 2026-12-02 · Shorter wording, and Stock is now Inventory
+
+- Shorter, plainer wording across the dashboard, Inventory, Global Scan, vendors and Settings — less explanation, more room.
+- Stock is now called Inventory where it means the whole section (the sidebar, its page, “in Inventory”); “stock” stays for items (“add to stock”).
+- The Scan page is Global Scan in the sidebar and on its heading.
+- Dashboard tiles: Upcoming, On hire, Overdue, In quarantine.
+
+🤖 Written by Claude (Anthropic) using Claude Code, directed and tested by James Horan
+
 ## 1.37.0 — 2026-11-27 · Day rate rules, changing invoice numbers, and scanning barcodes onto a job
 
 - Fix: scanning a barcode (or typing its number) into a job's Add equipment box now finds the item — by any of its units' barcodes as well as its own code — and Enter adds it.

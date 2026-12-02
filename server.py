@@ -39,7 +39,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlencode, urlparse
 
-VERSION = "1.37.0"
+VERSION = "1.37.1"
 # Where "Update from GitHub" looks for new releases (owner/repository). Set this to your own repository
 # before publishing; it can also be changed in Settings > Software update.
 GITHUB_REPO = "Horan-AV/horan-event-tracking"
@@ -7606,7 +7606,7 @@ def zone_search(decks, shapes, cm, unit, W, D, want_w, want_d, free, count, best
 def plan_stage(conn, job, width, depth, count, deck_ids=None, exclude_job=True):
     decks = [dk for dk in stage_decks(conn) if not deck_ids or dk["id"] in deck_ids]
     if not decks:
-        raise ApiError(400, "No stage decks set up yet — in Stock, give your decks a width and depth")
+        raise ApiError(400, "No stage decks set up yet — in Inventory, give your decks a width and depth")
     cm = lambda m: int(round(m * 100))
     unit = 0
     for dk in decks:
