@@ -3156,6 +3156,69 @@ function drawModesCard(view, p) {
   draw();
 }
 
+/* ---- choosing a stock item: type and see suggestions as you go, or browse by category and subcategory.
+   Items in the same category as `near` come first - its own subcategory, then the rest of the category. */
+function itemPicker(box, items, { near = null, placeholder = 'Find an item…' } = {}) {
+  if (!box) return;
+  const cat = (x) => x.category || 'Uncategorised', sub = (x) => x.subcategory || '';
+  const cats = {};
+  for (const x of items) (cats[cat(x)] ||= new Set()).add(sub(x));
+  const nearCat = near ? cat(near) : null, nearSub = near ? sub(near) : null;
+  const order = Object.keys(cats).sort((a, b) => (b === nearCat) - (a === nearCat) || a.localeCompare(b));
+  box.innerHTML = `<input type="search" class="ipick-q" placeholder="${esc(placeholder)}" autocomplete="off" aria-label="${esc(placeholder)}" role="combobox" aria-expanded="false">
+    <select class="ipick-cat" aria-label="Category"><option value="">All categories</option>${order.map((c) => `<option value="${esc(c)}">${esc(c)}</option>${[...cats[c]].filter(Boolean).sort().map((sc) => `<option value="${esc(c + SUB_SEP + sc)}">&nbsp;&nbsp;${esc(c)} › ${esc(sc)}</option>`).join('')}`).join('')}</select>
+    <div class="ipick-list" role="listbox" hidden></div>`;
+  const q = $('.ipick-q', box), catSel = $('.ipick-cat', box), list = $('.ipick-list', box);
+  let shown = [], hi = 0;
+  const rank = (x) => (near && cat(x) === nearCat ? (sub(x) === nearSub ? 0 : 1) : 2);
+  const mark = (text, words) => {   // what's typed, highlighted in the name
+    const ws = words.filter((w) => w.length > 1).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (!ws.length) return esc(text);
+    return text.split(new RegExp(`(${ws.join('|')})`, 'i')).map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part))).join('');
+  };
+  const draw = () => {
+    const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const [fc, fs] = catSel.value ? catSel.value.split(SUB_SEP) : ['', undefined];
+    const fit = (x) => {   // how well the name fits what's typed: starts with it, a word starts with it, or it's in there somewhere
+      const n = x.name.toLowerCase(), w0 = words[0] || '';
+      return !w0 ? 0 : n.startsWith(w0) ? 0 : n.split(/[\s\-/(]+/).some((t) => t.startsWith(w0)) ? 1 : 2;
+    };
+    shown = items.filter((x) => (!fc || cat(x) === fc) && (fs === undefined || sub(x) === fs)
+      && words.every((w) => `${x.name} ${x.brand || ''} ${x.sku || ''} ${cat(x)} ${sub(x)}`.toLowerCase().includes(w)))
+      .sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 && cat(a).localeCompare(cat(b))) || fit(a) - fit(b)
+        || sub(a).localeCompare(sub(b)) || a.name.localeCompare(b.name))
+      .slice(0, 80);
+    hi = Math.min(hi, Math.max(0, shown.length - 1));
+    let last = null;
+    list.innerHTML = shown.map((x, i) => {
+      const g = `${cat(x)}${sub(x) ? ' › ' + sub(x) : ''}`, head = g !== last ? `<div class="ipick-group">${esc(g)}</div>` : '';
+      last = g;
+      return `${head}<div class="ipick-row ${i === hi ? 'hl' : ''}" data-ipick-i="${i}" role="option" aria-selected="${i === hi}">${thumbHTML(x)}
+        <span class="ipick-name">${mark(x.name, words)}</span><span class="muted small">${esc([x.brand, x.sku].filter(Boolean).join(' · '))}</span></div>`;
+    }).join('') || `<div class="empty">Nothing matches${catSel.value ? ' in that category' : ''}.</div>`;
+    list.hidden = false; q.setAttribute('aria-expanded', 'true');
+  };
+  const pick = (x) => {
+    box.dataset.value = x.id; q.value = x.name; list.hidden = true; q.setAttribute('aria-expanded', 'false');
+    box.classList.add('picked');
+  };
+  const scroll = () => { const el = $('.ipick-row.hl', list); if (el) el.scrollIntoView({ block: 'nearest' }); };
+  q.addEventListener('focus', draw);
+  q.addEventListener('input', () => { delete box.dataset.value; box.classList.remove('picked'); hi = 0; draw(); });
+  catSel.addEventListener('change', () => { hi = 0; draw(); q.focus(); });
+  q.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (list.hidden) draw(); else { hi = Math.min(hi + 1, shown.length - 1); draw(); scroll(); } }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); hi = Math.max(hi - 1, 0); draw(); scroll(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (!list.hidden && shown[hi]) pick(shown[hi]); }
+    else if (e.key === 'Escape') { list.hidden = true; }
+  });
+  list.addEventListener('mousedown', (e) => {   // before the box loses focus
+    const r = e.target.closest('[data-ipick-i]');
+    if (r) { e.preventDefault(); pick(shown[Number(r.dataset.ipickI)]); }
+  });
+  q.addEventListener('blur', () => setTimeout(() => { if (!box.contains(document.activeElement)) { list.hidden = true; q.setAttribute('aria-expanded', 'false'); } }, 120));
+}
+
 async function renderProduct(view, id) {
   const p = await get(`/products/${id}`);
   if (p.parent_id) { go(`/product/${p.parent_id}`, true); return; }
@@ -3165,8 +3228,6 @@ async function renderProduct(view, id) {
   const caseFor = p.case_for_id && all.find((x) => x.id === p.case_for_id);
   const linked = new Set(p.accessories.map((a) => a.accessory_id));
   const choices = all.filter((x) => x.id !== p.id && !linked.has(x.id));
-  const byCat = {};
-  for (const x of choices) (byCat[x.category || 'Uncategorised'] ||= []).push(x);
   const accCard = `<div class="card"><header><h2>Linked accessories</h2><span class="muted">for prep</span></header>
     <div class="body" style="padding-bottom:6px"><p class="muted" style="margin:0">These are added automatically every time
       <strong>${esc(p.name)}</strong> goes on a job, along with anything linked to them, and scale with its quantity.
@@ -3180,9 +3241,7 @@ async function renderProduct(view, id) {
         <td><button class="icon-btn" data-acc-del="${a.id}" title="Unlink" aria-label="Unlink">×</button></td></tr>`).join('')}</tbody></table>`
       : '<div class="empty" style="padding:14px">No accessories linked yet.</div>'}
     <div class="add-bar" style="border-bottom:0;border-top:1px solid var(--border)">
-      <select data-acc-new style="flex:1 1 220px" aria-label="Accessory to link"><option value="">Choose a stock item to link…</option>
-        ${Object.keys(byCat).sort().map((c) => `<optgroup label="${esc(c)}">${byCat[c].map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}
-      </select>
+      <div class="ipick" data-acc-new></div>
       <input type="number" min="0.01" step="any" value="1" data-acc-newqty style="width:72px" aria-label="Quantity per unit" title="Quantity per unit">
       <label class="check"><input type="checkbox" data-acc-newcharged> Charge for it</label>
       <button class="btn primary small" data-acc-add>Link</button>
@@ -3196,7 +3255,7 @@ async function renderProduct(view, id) {
         ${p.archived ? '<button class="btn" data-unarchive>Restore</button>' : '<button class="btn danger" data-remove>Delete</button>'}
       </div></div>
     <div class="grid-2">
-      <div class="stack">${p.sub_hire ? subHireCard(p) : unitsCard(p)}${accCard}${p.item_type === 'equipment' && (p.patch_kind === 'audio' || p.console) ? '<div data-console-card></div>' : ''}${p.item_type === 'equipment' && (p.patch_kind === 'lighting' || p.dmx_channels > 0) ? '<div data-modes-card></div>' : ''}${altCard(p, all)}
+      <div class="stack">${p.sub_hire ? subHireCard(p) : unitsCard(p)}${accCard}${p.item_type === 'equipment' && (p.patch_kind === 'audio' || p.console) ? '<div data-console-card></div>' : ''}${p.item_type === 'equipment' && (p.patch_kind === 'lighting' || p.dmx_channels > 0) ? '<div data-modes-card></div>' : ''}${altCard(p)}
       <div class="card"><header><h2>Upcoming bookings</h2></header>
         ${p.bookings.length ? `<table class="table"><thead><tr><th>Job</th><th>Dates</th><th>Status</th><th class="n">Qty</th></tr></thead>
           <tbody>${p.bookings.map((b) => `<tr class="click" data-href="/job/${b.id}">
@@ -3245,6 +3304,9 @@ async function renderProduct(view, id) {
   wireImages(view, p, () => renderProduct(view, id));
   drawConsoleCard(view, p);
   drawModesCard(view, p);
+  itemPicker($('[data-acc-new]', view), choices, { near: p, placeholder: 'Find an item to link — type its name, or browse…' });
+  itemPicker($('[data-alt-new]', view), all.filter((x) => x.id !== p.id && !(p.alternatives || []).some((a) => a.alt_id === x.id) && x.item_type === p.item_type),
+    { near: p, placeholder: 'Find a suitable alternative…' });
   rowLinks(view);
   const base = view.onclick;
   view.onclick = async (e) => {
@@ -3255,9 +3317,9 @@ async function renderProduct(view, id) {
       if (await imagesClick(e, p, () => renderProduct(view, id))) return;
       if (e.target.closest('[data-acc-add]')) {
         const sel = $('[data-acc-new]', view);
-        if (!sel.value) { toast('Choose an item to link first', 'error'); sel.focus(); return; }
+        if (!sel.dataset.value) { toast('Choose an item to link first', 'error'); $('input', sel).focus(); return; }
         await post(`/products/${id}/accessories`, {
-          accessory_id: Number(sel.value), quantity: $('[data-acc-newqty]', view).value || 1,
+          accessory_id: Number(sel.dataset.value), quantity: $('[data-acc-newqty]', view).value || 1,
           charged: $('[data-acc-newcharged]', view).checked,
         });
         toast('Accessory linked', 'ok');
@@ -3268,8 +3330,8 @@ async function renderProduct(view, id) {
       if (ad) { await del(`/accessories/${ad.dataset.accDel}`); renderProduct(view, id); return; }
       if (e.target.closest('[data-alt-add]')) {
         const sel = $('[data-alt-new]', view);
-        if (!sel.value) { toast('Choose an item first', 'error'); sel.focus(); return; }
-        await post(`/products/${id}/alternatives`, { alt_id: Number(sel.value), both: $('[data-alt-both]', view).checked });
+        if (!sel.dataset.value) { toast('Choose an item first', 'error'); $('input', sel).focus(); return; }
+        await post(`/products/${id}/alternatives`, { alt_id: Number(sel.dataset.value), both: $('[data-alt-both]', view).checked });
         toast('Alternative added', 'ok'); renderProduct(view, id); return;
       }
       const altDel = e.target.closest('[data-alt-del]');
@@ -3310,11 +3372,7 @@ function incText(list) {
   return list.map((x) => `${num(x.quantity)} × ${esc(x.name)}${x.includes.length ? ` (with ${incText(x.includes)})` : ''}`).join(', ');
 }
 
-function altCard(p, all) {
-  const have = new Set((p.alternatives || []).map((a) => a.alt_id));
-  const choices = all.filter((x) => x.id !== p.id && !have.has(x.id) && x.item_type === p.item_type);
-  const byCat = {};
-  for (const x of choices) (byCat[x.category || 'Uncategorised'] ||= []).push(x);
+function altCard(p) {
   return `<div class="card"><header><h2>Suitable alternatives</h2><span class="muted">if it’s short</span></header>
     <div class="body" style="padding-bottom:6px"><p class="muted" style="margin:0">When there aren’t enough <strong>${esc(p.name)}</strong> free for a job,
       these are offered instead. Nothing is ever swapped without you confirming it.</p></div>
@@ -3324,9 +3382,7 @@ function altCard(p, all) {
       <td class="n"><button class="icon-btn" data-alt-del="${a.id}" title="Remove" aria-label="Remove">×</button></td></tr>`).join('')}</tbody></table>`
       : '<div class="empty" style="padding:14px">No alternatives yet.</div>'}
     <div class="add-bar" style="border-bottom:0;border-top:1px solid var(--border)">
-      <select data-alt-new style="flex:1 1 220px" aria-label="Alternative item"><option value="">Choose a suitable alternative…</option>
-        ${Object.keys(byCat).sort().map((c) => `<optgroup label="${esc(c)}">${byCat[c].map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}
-      </select>
+      <div class="ipick" data-alt-new></div>
       <label class="check" title="Also list this item as an alternative for the one you pick"><input type="checkbox" data-alt-both checked> Both ways</label>
       <button class="btn primary small" data-alt-add>Add</button>
     </div></div>`;

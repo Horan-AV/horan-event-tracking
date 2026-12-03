@@ -2,6 +2,21 @@
   "_about": "Change log shown in Settings. Each version lists what changed. 'fulfils' lists the request IDs (from Export requests) it completes - those requests are marked done when this version is installed. A change with 'credit' shows who suggested it (from the optional Name/Alias and Company they gave). 'ai' says how the version was made: which AI model wrote it, as recorded in the development logs.",
   "versions": [
     {
+      "version": "1.38.0",
+      "date": "2026-12-03",
+      "title": "Easier linking: search with suggestions, by category and subcategory",
+      "changes": [
+        {
+          "text": "Linking accessories and adding suitable alternatives: type to search and pick from suggestions as you type (with what you typed highlighted), instead of a long list."
+        },
+        {
+          "text": "Items in the same category come first — its own subcategory, then the rest of the category — grouped under Category › Subcategory. A category list narrows them to any category or subcategory."
+        }
+      ],
+      "fulfils": [],
+      "ai": "Written by Claude (Anthropic) using Claude Code, directed and tested by James Horan"
+    },
+    {
       "version": "1.37.1",
       "date": "2026-12-02",
       "title": "Shorter wording, and Stock is now Inventory",
