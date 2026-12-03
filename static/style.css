@@ -1092,3 +1092,6 @@ tr.foldable:hover td { background: color-mix(in srgb, var(--brand) 6%, var(--sur
 .ipick-row mark { background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
 .ipick-list .empty { padding: 12px; }
 @media (max-width: 640px) { .ipick { flex-wrap: wrap; } .ipick .ipick-cat { flex: 1 1 100%; } }
+/* what's in a package, listed under it on quotes and invoices */
+.pkg-contents { font-size: .9em; font-weight: 400; margin-top: 3px; line-height: 1.45; }
+td:has(> .pkg-contents) { font-weight: 600; }

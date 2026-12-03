@@ -1245,6 +1245,39 @@ class TestPatch(ServerCase):
         self.assertEqual((codes["BC-SPK-001"]["kind"], codes["BC-SPK-001"]["name"]), ("unit", "Barcode Speaker"))
 
 
+class TestPackageDocs(ServerCase):
+    def test_chosen_package_items_are_listed_on_quotes(self):
+        c = self.c
+        _, desk = c.post("/products", {"name": "Doc SQ5 Desk", "sku": "DOC-SQ5", "quantity": 2, "day_rate": 50})
+        _, box = c.post("/products", {"name": "Doc AR2412", "sku": "DOC-AR", "quantity": 2, "day_rate": 30})
+        _, lead = c.post("/products", {"name": "Doc IEC Lead", "sku": "DOC-IEC", "quantity": 20, "day_rate": 1})
+        _, pkg = c.post("/products", {"name": "Doc SQ5 Package", "sku": "DOC-PKG", "item_type": "package", "day_rate": 60})
+        for pid, q in ((desk["id"], 1), (box["id"], 1), (lead["id"], 2)):
+            pkg = c.post(f"/products/{pkg['id']}/components", {"product_id": pid, "quantity": q})[1]
+        comp = {x["product_id"]: x for x in pkg["components"]}
+        self.assertEqual(comp[desk["id"]]["show_on_docs"], 0)
+        c.put(f"/components/{comp[desk['id']]['id']}", {"show_on_docs": True})
+        pkg = c.put(f"/components/{comp[lead['id']]['id']}", {"show_on_docs": True})[1]
+        self.assertEqual(sorted(x["product_id"] for x in pkg["components"] if x["show_on_docs"]), sorted([desk["id"], lead["id"]]))
+        job = self.new_job()
+        job = c.post(f"/jobs/{job['id']}/items", {"product_id": pkg["id"], "quantity": 2})[1]
+        line = next(i for i in job["items"] if i["product_id"] == pkg["id"])
+        self.assertEqual(line["pkg_contents"], [{"qty": 1, "name": "Doc SQ5 Desk"}, {"qty": 2, "name": "Doc IEC Lead"}])
+        hidden = {i["product_id"] for i in job["items"] if i.get("hide_on_docs")}
+        self.assertEqual(hidden, {desk["id"], box["id"], lead["id"]})   # not lines of their own on documents
+        # the PDF lists them under the package
+        status, r, data = c.request("POST", "/api/invoices/pdf", {"ids": [job["id"]], "doc": "quote"}, raw=True)
+        self.assertEqual(status, 200)
+        text = b"".join(zlib.decompress(m) for m in re.findall(rb"stream\n(.*?)\nendstream", data, re.S))
+        self.assertIn(b"1 x Doc SQ5 Desk", text)
+        self.assertIn(b"2 x Doc IEC Lead", text)
+        self.assertNotIn(b"Doc AR2412", text)
+        # untick: it's gone from documents straight away, on jobs it's already on too
+        c.put(f"/components/{comp[lead['id']]['id']}", {"show_on_docs": False})
+        line = next(i for i in c.get(f"/jobs/{job['id']}")[1]["items"] if i["product_id"] == pkg["id"])
+        self.assertEqual(line["pkg_contents"], [{"qty": 1, "name": "Doc SQ5 Desk"}])
+
+
 class TestDayRates(ServerCase):
     def test_rules_usual_client_job_and_invoiced(self):
         c = self.c

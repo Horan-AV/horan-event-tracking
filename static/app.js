@@ -339,6 +339,9 @@ function heightCm(text) {
   return u === 'mm' ? v / 10 : u === 'm' ? v * 100 : (u === 'cm' || v >= 10 ? v : v * 100);
 }
 const isIncluded = (it) => it.parent_item_id && !Number(it.unit_price);
+/** On a quote or invoice: what's in a package, listed under it - e.g. "1 x Allen & Heath AR2412". */
+const pkgContents = (it) => (it.pkg_contents && it.pkg_contents.length
+  ? `<div class="pkg-contents">${it.pkg_contents.map((c) => `${num(c.qty)} x ${esc(c.name)}`).join('<br>')}</div>` : '');
 const pill = (s) => `<span class="pill ${esc(s)}">${esc(STATUS[s] || s)}</span>`;
 const overdueBadge = (j) => (j.overdue ? ` <span class="pill overdue" title="Due back ${esc(fmtDate(j.due_back))}">Overdue · ${num(j.days_late)} day${j.days_late === 1 ? '' : 's'}</span>` : '');
 const contactLabel = (c) => c ? (c.company && c.company !== c.name ? `${c.name} · ${c.company}` : c.name) : '';
@@ -2790,8 +2793,6 @@ async function renderPackage(view, p) {
   const id = p.id;
   const flat = await get('/products?flat=1');
   const choices = flat.filter((x) => x.item_type !== 'package' && x.id !== id);
-  const byCat = {};
-  for (const x of choices) (byCat[x.category || 'Uncategorised'] ||= []).push(x);
   const comps = p.components || [];
   view.innerHTML = `<div class="page">
     <div class="page-head"><div><a class="crumb" href="/stock">← Inventory</a>
@@ -2802,18 +2803,19 @@ async function renderPackage(view, p) {
       <div class="stack">
         <div class="card"><header><h2>In this package</h2><span class="muted">per package</span></header>
           <div class="body" style="padding-bottom:6px"><p class="muted" style="margin:0">Each item brings its linked items, as usual. <strong>Untick</strong> any this package doesn’t need,
-            e.g. receiver PSUs when the rack has its own power. They’re then left off the prep list every time the package goes on a job.</p></div>
+            e.g. receiver PSUs when the rack has its own power. They’re then left off the prep list every time the package goes on a job.</p>
+            ${p.day_rate ? '<p class="muted small" style="margin:6px 0 0">Tick <strong>On quote &amp; invoice</strong> for the items the client should see listed under the package (e.g. “1 x Allen &amp; Heath AR2412”). The rest stay off their documents.</p>'
+              : '<p class="muted small" style="margin:6px 0 0">This package has no price of its own, so each item is charged — and shown — as its own line. Give the package a price (Edit) to show it as one line, with the items you choose listed under it.</p>'}</div>
           ${comps.length ? comps.map((c) => `<div class="pkg-comp" data-comp="${c.id}">
             <div class="pkg-head"><div class="name-cell">${thumbHTML(c)}<div><a href="/product/${c.product_id}"><strong>${esc(c.name)}</strong></a>${c.archived ? ' <span class="pill">Archived</span>' : ''}
               <br><span class="muted small mono">${esc(c.sku || '')}</span></div></div>
-              <span class="nowrap"><input type="number" min="0.01" step="any" value="${num(c.quantity)}" data-comp-qty="${c.id}" style="width:72px;text-align:right" aria-label="Quantity in the package">
+              <span class="nowrap">${p.day_rate ? `<label class="check small" title="List it under the package on quotes and invoices, e.g. “1 x ${esc(c.name)}”"><input type="checkbox" data-comp-docs="${c.id}" ${c.show_on_docs ? 'checked' : ''}> On quote &amp; invoice</label> ` : ''}
+              <input type="number" min="0.01" step="any" value="${num(c.quantity)}" data-comp-qty="${c.id}" style="width:72px;text-align:right" aria-label="Quantity in the package">
               <button class="icon-btn" data-comp-del="${c.id}" title="Take out of the package" aria-label="Remove">×</button></span></div>
             ${c.tree.length ? `<div class="pkg-tree">${pkgTreeHTML(c.id, c.tree)}</div>` : '<div class="muted small" style="padding:0 16px 10px 16px">No linked items.</div>'}
           </div>`).join('') : '<div class="empty">Nothing in this package yet — add items below.</div>'}
           <div class="add-bar" style="border-bottom:0;border-top:1px solid var(--border)">
-            <select data-comp-new style="flex:1 1 220px" aria-label="Item to add"><option value="">Choose an item to add…</option>
-              ${Object.keys(byCat).sort().map((c) => `<optgroup label="${esc(c)}">${byCat[c].map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</optgroup>`).join('')}
-            </select>
+            <div class="ipick" data-comp-new></div>
             <input type="number" min="0.01" step="any" value="1" data-comp-newqty style="width:72px" aria-label="Quantity" title="Quantity">
             <button class="btn primary small" data-comp-add>Add</button>
           </div></div>
@@ -2828,12 +2830,13 @@ async function renderPackage(view, p) {
           <dt>Contents</dt><dd>${comps.map((c) => `${num(c.quantity)} × ${esc(c.name)}`).join('<br>') || '—'}</dd>
           ${p.notes ? `<dt>Notes</dt><dd class="notes-text">${esc(p.notes)}</dd>` : ''}
         </dl><p class="muted small" style="margin:10px 0 0">On a job, a package is one line with its contents underneath. Availability and check out / in are done item by item.
-          Changes here apply the next time it’s added to a job.</p></div></div>
+          Changes here apply the next time it’s added to a job — except <strong>On quote &amp; invoice</strong>, which applies straight away.</p></div></div>
         <div data-prod-history></div>
       </div>
     </div></div>`;
   get(`/activity?product=${id}&limit=15`).then((list) => { const b = $('[data-prod-history]', view); if (b) b.innerHTML = historyCard(list, `/activity/product/${id}`); }).catch(() => {});
   const again = () => renderProduct(view, id);
+  itemPicker($('[data-comp-new]', view), choices, { near: p, placeholder: 'Find an item to add — type its name, or browse…' });
   wireImages(view, p, again);
   rowLinks(view);
   const base = view.onclick;
@@ -2844,8 +2847,8 @@ async function renderPackage(view, p) {
       if (e.target.closest('[data-unarchive]')) { await put(`/products/${id}`, { archived: 0 }); again(); return; }
       if (e.target.closest('[data-comp-add]')) {
         const sel = $('[data-comp-new]', view);
-        if (!sel.value) { toast('Choose an item first', 'error'); sel.focus(); return; }
-        await post(`/products/${id}/components`, { product_id: Number(sel.value), quantity: $('[data-comp-newqty]', view).value || 1 });
+        if (!sel.dataset.value) { toast('Choose an item first', 'error'); $('input', sel).focus(); return; }
+        await post(`/products/${id}/components`, { product_id: Number(sel.dataset.value), quantity: $('[data-comp-newqty]', view).value || 1 });
         toast('Added to the package', 'ok'); again(); return;
       }
       const cd = e.target.closest('[data-comp-del]');
@@ -2868,6 +2871,10 @@ async function renderPackage(view, p) {
         toast(ex.checked ? 'Back in the package' : 'Left out of the package', 'ok'); again(); return;
       }
       if (e.target.matches('[data-comp-qty]')) { await put(`/components/${e.target.dataset.compQty}`, { quantity: e.target.value }); toast('Saved', 'ok'); again(); }
+      if (e.target.matches('[data-comp-docs]')) {
+        await put(`/components/${e.target.dataset.compDocs}`, { show_on_docs: e.target.checked });
+        toast(e.target.checked ? 'Listed under the package on quotes and invoices' : 'Left off quotes and invoices', 'ok');
+      }
     } catch (err) { toast(err.message, 'error'); again(); }
   };
 }
@@ -6913,12 +6920,12 @@ Hire period: ${plural(job.hire_days || daysBetween(job.start_date, job.end_date)
       ${showTot ? `<td class="n">${run ? '' : included ? 'Included' : money(it.line_total)}</td>` : ''}`;
   const sections = ['rental', 'sale', 'service'].map((k) => {
     const showIncl = s.show_included_accessories === '1';
-    const its = orderItems(job.items.filter((i) => i.kind === k)).filter((it) => showIncl || !isIncluded(it));
+    const its = orderItems(job.items.filter((i) => i.kind === k)).filter((it) => !it.hide_on_docs && (showIncl || !isIncluded(it)));
     if (!its.length) return '';
     return `<tr class="grp"><td colspan="${cols}">${KIND_LABEL[k]}</td></tr>` + its.map((it) => isRun(it)
       ? `<tr class="run-row"><td><strong>${esc(it.description)}</strong> <span class="muted">(${isStage(it) ? 'each stage' : 'each'}: ${esc(metaOf(it).summary || '')})</span></td>${cells(it, k, { run: true })}</tr>`
       : isIncluded(it) ? `<tr class="acc"><td><span class="acc-mark">↳</span>${desc(it)}</td>${cells(it, k, { included: true })}</tr>`
-        : `<tr class="${it.parent_item_id ? 'acc' : ''}"><td>${it.parent_item_id ? '<span class="acc-mark">↳</span>' : ''}${desc(it)}</td>${cells(it, k)}</tr>`).join('') +
+        : `<tr class="${it.parent_item_id ? 'acc' : ''}"><td>${it.parent_item_id ? '<span class="acc-mark">↳</span>' : ''}${desc(it)}${pkgContents(it)}</td>${cells(it, k)}</tr>`).join('') +
       (L.show_subtotals ? `<tr class="sub"><td colspan="${cols - 1}" class="n">${KIND_LABEL[k]} subtotal</td><td class="n">${money(t[k])}</td></tr>` : '');
   }).join('');
   const blockHTML = {
@@ -6998,7 +7005,7 @@ function templateData(job, s, doc) {
   const registered = t.vat_registered !== false && s.vat_registered !== '0';
   const showIncl = s.show_included_accessories === '1';
   const groups = ['rental', 'sale', 'service'].map((k) => {
-    const its = orderItems(job.items.filter((i) => i.kind === k)).filter((it) => showIncl || !isIncluded(it));
+    const its = orderItems(job.items.filter((i) => i.kind === k)).filter((it) => !it.hide_on_docs && (showIncl || !isIncluded(it)));
     return its.length ? {
       label: KIND_LABEL[k], subtotal: money(t[k]),
       items: its.map((it) => ({
@@ -7006,6 +7013,7 @@ function templateData(job, s, doc) {
         rate: isRun(it) ? '' : money(it.unit_price), days: k === 'rental' && !isRun(it) ? num(it.effective_days) : '',
         discount: it.discount_pct ? `${num(it.discount_pct)}%` : '', total: isRun(it) ? '' : isIncluded(it) ? 'Included' : money(it.line_total),
         is_accessory: !!it.parent_item_id, is_included: isIncluded(it), summary: isRun(it) ? (metaOf(it).summary || '') : '',
+        contents: (it.pkg_contents || []).map((c) => ({ quantity: num(c.qty), name: c.name })),
       })),
     } : null;
   }).filter(Boolean);
@@ -7044,6 +7052,7 @@ const DEFAULT_DOC_TEMPLATE = `<style>
   .n { text-align: right; white-space: nowrap; }
   .grp td { background: #f1f3f0; font-weight: bold; font-size: 10px; text-transform: uppercase; color: #666; }
   .acc td:first-child { padding-left: 24px; color: #555; }
+  .pkg-contents { font-size: .9em; color: #333; margin-top: 2px; }
   .totals { width: 260px; margin: 12px 0 18px auto; }
   .totals .grand td { background: {{colour}}; color: #fff; font-weight: bold; font-size: 14px; }
   .block { white-space: pre-line; margin-bottom: 12px; }
@@ -7071,7 +7080,7 @@ const DEFAULT_DOC_TEMPLATE = `<style>
     <tbody>
     {{#groups}}
       <tr class="grp"><td colspan="5">{{label}}</td></tr>
-      {{#items}}<tr class="{{#is_accessory}}acc{{/is_accessory}}"><td>{{#brand}}<b>{{brand}}</b> {{/brand}}{{description}}</td><td class="n">{{quantity}}</td><td class="n">{{rate}}</td><td class="n">{{days}}</td><td class="n">{{total}}</td></tr>{{/items}}
+      {{#items}}<tr class="{{#is_accessory}}acc{{/is_accessory}}"><td>{{#brand}}<b>{{brand}}</b> {{/brand}}{{description}}{{#contents}}<div class="pkg-contents">{{quantity}} x {{name}}</div>{{/contents}}</td><td class="n">{{quantity}}</td><td class="n">{{rate}}</td><td class="n">{{days}}</td><td class="n">{{total}}</td></tr>{{/items}}
       <tr><td colspan="4" class="n"><b>{{label}} subtotal</b></td><td class="n"><b>{{subtotal}}</b></td></tr>
     {{/groups}}
     </tbody>
@@ -7091,7 +7100,7 @@ const TEMPLATE_HELP = `<details class="tpl-help"><summary>What you can use in a 
   <p><code>{{name}}</code> puts in a value (made safe), <code>{{#name}}…{{/name}}</code> repeats for each item in a list or shows only if it has a value, <code>{{^name}}…{{/name}}</code> shows only when it’s empty. Scripts don’t run.</p>
   <p><b>doc</b>: title, number, date, due, terms (e.g. Net 30), is_invoice, is_quote · <b>company</b>: name, address, email, phone, website, number, vat_number · <b>logo</b> (image address) · <b>colour</b>, <b>accent</b><br>
   <b>client</b>: display, name, company, address, email, phone · <b>job</b>: number, name, venue, reference, status, dates, start, end, start_time, end_time, hire_days, notes<br>
-  <b>groups</b> (Equipment hire / Sales / Labour): label, subtotal, <b>items</b>: description, brand, code, quantity, rate, days, discount, total, summary, is_accessory, is_included<br>
+  <b>groups</b> (Equipment hire / Sales / Labour): label, subtotal, <b>items</b>: description, brand, code, quantity, rate, days, discount, total, summary, is_accessory, is_included, <b>contents</b> (what's listed under a package: quantity, name)<br>
   <b>totals</b>: gross, discount, discount_label (e.g. 10%; empty for a fixed amount), discount_pct, net, vat, vat_rate, total, vat_registered · <b>payment_details</b> (invoices) · <b>terms</b></p></div></details>`;
 
 /** A full page for a template, shown in a sandboxed frame (nothing in it can run scripts). */
@@ -8340,14 +8349,14 @@ Hire period: ${plural(job.hire_days || daysBetween(job.start_date, job.end_date)
   const cols = 4 + (hasRental ? 1 : 0) + (anyDisc ? 1 : 0);
   const sections = ['rental', 'sale', 'service'].map((k) => {
     const showIncl = s.show_included_accessories === '1';
-    const its = orderItems(job.items.filter((i) => i.kind === k)).filter((it) => showIncl || !isIncluded(it));
+    const its = orderItems(job.items.filter((i) => i.kind === k)).filter((it) => !it.hide_on_docs && (showIncl || !isIncluded(it)));
     if (!its.length) return '';
     return `<tr class="grp"><td colspan="${cols}">${KIND_LABEL[k]}</td></tr>` + its.map((it) => isRun(it) ? `<tr class="run-row">
       <td><strong>${esc(it.description)}</strong> <span class="muted">(${isStage(it) ? 'each stage' : 'each'}: ${esc(metaOf(it).summary || '')})</span></td><td class="n">${num(it.quantity)}</td><td class="n"></td>
       ${hasRental ? '<td class="n"></td>' : ''}${anyDisc ? '<td class="n"></td>' : ''}<td class="n"></td></tr>` : isIncluded(it) ? `<tr class="acc">
       <td><span class="acc-mark">↳</span>${brandedDesc(it)}</td><td class="n">${num(it.quantity)}</td><td class="n"></td>
       ${hasRental ? '<td class="n"></td>' : ''}${anyDisc ? '<td class="n"></td>' : ''}<td class="n">Included</td></tr>` : `<tr class="${it.parent_item_id ? 'acc' : ''}">
-      <td>${it.parent_item_id ? '<span class="acc-mark">↳</span>' : ''}${brandedDesc(it)}</td><td class="n">${num(it.quantity)}</td><td class="n">${money(it.unit_price)}</td>
+      <td>${it.parent_item_id ? '<span class="acc-mark">↳</span>' : ''}${brandedDesc(it)}${pkgContents(it)}</td><td class="n">${num(it.quantity)}</td><td class="n">${money(it.unit_price)}</td>
       ${hasRental ? `<td class="n">${k === 'rental' ? num(it.effective_days) : ''}</td>` : ''}
       ${anyDisc ? `<td class="n">${it.discount_pct ? num(it.discount_pct) + '%' : ''}</td>` : ''}
       <td class="n">${money(it.line_total)}</td></tr>`).join('') +

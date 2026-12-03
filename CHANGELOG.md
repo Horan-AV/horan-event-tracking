@@ -2,6 +2,13 @@
 
 Every version of Horan Event Tracking. The same list is in the app under **Settings → Change log**. The 🤖 line on each version says which AI model wrote it; see [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
 
+## 1.39.0 — 2026-12-03 · Packages: choose what the client sees, and search to add items
+
+- Packages with their own price: tick On quote & invoice for the items the client should see. Quotes, invoices and PDFs show the package as one line with those items listed under it (e.g. “1 x Allen & Heath AR2412”); the rest stay off. Ticks apply straight away, to jobs the package is already on too.
+- Adding items to a package uses the same search with suggestions as linking: type to find, or browse by category and subcategory.
+
+🤖 Written by Claude (Anthropic) using Claude Code, directed and tested by James Horan
+
 ## 1.38.0 — 2026-12-03 · Easier linking: search with suggestions, by category and subcategory
 
 - Linking accessories and adding suitable alternatives: type to search and pick from suggestions as you type (with what you typed highlighted), instead of a long list.
