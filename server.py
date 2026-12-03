@@ -39,7 +39,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlencode, urlparse
 
-VERSION = "1.39.0"
+VERSION = "1.40.0"
 # Where "Update from GitHub" looks for new releases (owner/repository). Set this to your own repository
 # before publishing; it can also be changed in Settings > Software update.
 GITHUB_REPO = "Horan-AV/horan-event-tracking"
@@ -110,6 +110,7 @@ DEFAULT_SETTINGS = {
     "default_plug_type": "UK 13A",
     "brand_primary": "#1f5c3d",
     "brand_accent": "#c9a227",
+    "dark_brand": "", "dark_accent": "", "dark_grey": "",   # brand colours in dark mode; blank = the same as light
     "brand_grey": "#55595e",
     "show_included_accessories": "0",
     "network_access": "0",   # 1 = other devices on the network can use the app (with the passcode)

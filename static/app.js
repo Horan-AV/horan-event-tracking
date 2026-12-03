@@ -5325,10 +5325,17 @@ async function renderSettings(view, tab = location.pathname.split('/')[2] || '')
                 ${s.has_icon ? '<button type="button" class="btn danger small" data-icon-remove>Use the standard icon</button>' : ''}</div></div>
           </div>
           <h3 class="net-h">Brand colours</h3>
-          <div class="swatches">
-            <label><input type="color" name="brand_primary" value="${esc(s.brand_primary)}"> Primary</label>
-            <label><input type="color" name="brand_accent" value="${esc(s.brand_accent)}"> Accent</label>
-            <label><input type="color" name="brand_grey" value="${esc(s.brand_grey)}"> Grey</label>
+          <div class="brand-modes">
+            <div><h4>Light mode</h4><div class="swatches">
+              <label><input type="color" name="brand_primary" value="${esc(s.brand_primary)}"> Primary</label>
+              <label><input type="color" name="brand_accent" value="${esc(s.brand_accent)}"> Accent</label>
+              <label><input type="color" name="brand_grey" value="${esc(s.brand_grey)}"> Grey</label>
+            </div></div>
+            <div data-dark-brand><h4>Dark mode</h4>
+              <label class="check small"><input type="checkbox" data-dark-same ${s.dark_brand || s.dark_accent || s.dark_grey ? '' : 'checked'}> Same as light mode</label>
+              <div class="swatches">${[['brand', 'primary', 'Primary'], ['accent', 'accent', 'Accent'], ['grey', 'grey', 'Grey']].map(([k, lk, l]) => `<label>
+                <input type="color" data-dark-col="${k}" value="${esc(s[`dark_${k}`] || s[`brand_${lk}`] || '#888888')}"> ${l}</label>
+                <input type="hidden" name="dark_${k}" value="${esc(s[`dark_${k}`] || '')}">`).join('')}</div></div>
           </div>
         </div></div>
         <div class="card settings-section" id="appearance"><header><h2>Appearance</h2></header><div class="body">
@@ -5484,6 +5491,24 @@ async function renderSettings(view, tab = location.pathname.split('/')[2] || '')
     const im = new Image();
     im.onload = () => { cap.textContent = `Saved at ${im.naturalWidth} × ${im.naturalHeight} px (${(im.naturalWidth / Math.max(1, im.naturalHeight)).toFixed(1)} : 1)`; };
     im.src = `/logo?variant=${vr}&v=${S.logoVersion || 0}`;
+  }
+  const db = $('[data-dark-brand]', view);
+  if (db) {   // dark mode's brand colours: the same as light (blank), or their own
+    const sync = () => {
+      const same = $('[data-dark-same]', db).checked;
+      for (const k of ['brand', 'accent', 'grey']) {
+        const pick = $(`[data-dark-col="${k}"]`, db);
+        pick.disabled = same;
+        if (same) pick.value = $(`[name="brand_${k === 'brand' ? 'primary' : k}"]`, view).value;
+        $(`[name="dark_${k}"]`, db).value = same ? '' : pick.value;
+      }
+      db.classList.toggle('same', same);
+      previewLook(view);
+    };
+    db.addEventListener('input', sync);
+    db.addEventListener('change', sync);
+    for (const n of ['brand_primary', 'brand_accent', 'brand_grey']) { const el = $(`[name="${n}"]`, view); if (el) el.addEventListener('input', () => { if ($('[data-dark-same]', db).checked) sync(); }); }
+    sync();
   }
   const rn = $('[data-renumber]', view);
   if (rn) {
@@ -5738,7 +5763,7 @@ async function renderSettings(view, tab = location.pathname.split('/')[2] || '')
 function previewLook(view) {
   const form = $('[data-form]', view);
   const draft = { ...S.settings };
-  for (const el of form.elements) if (el.name && (el.type === 'color' || el.name.startsWith('font_') || el.name === 'theme_default')) draft[el.name] = el.value;
+  for (const el of form.elements) if (el.name && (el.type === 'color' || el.name.startsWith('font_') || el.name === 'theme_default' || /^dark_(brand|accent|grey)$/.test(el.name))) draft[el.name] = el.value;
   applyBrand(draft);
 }
 
@@ -6280,9 +6305,11 @@ if (window.matchMedia) {
 }
 
 /** CSS for one mode's colours; the softer shades (borders, muted text) are mixed from them. */
-function themeVars(mode, c) {
+function themeVars(mode, c, brand = {}) {
   const mix = (a, pct, b) => `color-mix(in srgb, ${a} ${pct}%, ${b})`;
-  return `:root[data-theme="${mode}"]{--bg:${c.bg};--surface:${c.surface};--text:${c.text};--sidebar-bg:${c.sidebar};--sidebar-text:${c.sidebar_text};`
+  const ok = (v) => /^#[0-9a-f]{6}$/i.test(v || '');
+  const b = (ok(brand.primary) ? `--brand:${brand.primary};` : '') + (ok(brand.accent) ? `--accent:${brand.accent};` : '') + (ok(brand.grey) ? `--grey:${brand.grey};` : '');
+  return `:root[data-theme="${mode}"]{${b}--bg:${c.bg};--surface:${c.surface};--text:${c.text};--sidebar-bg:${c.sidebar};--sidebar-text:${c.sidebar_text};`
     + `--surface-2:${mix(c.text, mode === 'dark' ? 5 : 3, c.surface)};--border:${mix(c.text, mode === 'dark' ? 13 : 12, c.surface)};`
     + `--border-strong:${mix(c.text, mode === 'dark' ? 21 : 20, c.surface)};--muted:${mix(c.text, 62, c.surface)};}`;
 }
@@ -6310,18 +6337,18 @@ function fontFaces(choices) {
 function applyBrand(src = S.settings) {
   const s = src;
   const root = document.documentElement.style;
-  if (s.brand_primary) root.setProperty('--brand', s.brand_primary);
-  if (s.brand_accent) root.setProperty('--accent', s.brand_accent);
-  if (s.brand_grey) root.setProperty('--grey', s.brand_grey);
+  for (const v of ['--brand', '--accent', '--grey']) root.removeProperty(v);
   const cols = themeColours(s);
-  $('#theme-vars').textContent = themeVars('light', cols.light) + themeVars('dark', cols.dark);
+  const light = { primary: s.brand_primary, accent: s.brand_accent, grey: s.brand_grey };
+  const dark = { primary: s.dark_brand || s.brand_primary, accent: s.dark_accent || s.brand_accent, grey: s.dark_grey || s.brand_grey };
+  $('#theme-vars').textContent = themeVars('light', cols.light, light) + themeVars('dark', cols.dark, dark);
   $('#font-faces').textContent = fontFaces([s.font_body, s.font_heading]);
   const body = fontStack(s.font_body), head = fontStack(s.font_heading);
   if (body) root.setProperty('--font', body); else root.removeProperty('--font');
   if (head) root.setProperty('--font-heading', head); else root.removeProperty('--font-heading');
   if (src === S.settings) { try { localStorage.setItem('het-theme-default', s.theme_default || 'system'); } catch { /* ignore */ } }
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = s.brand_primary || '#1f5c3d';
+  if (meta) meta.content = (document.documentElement.dataset.theme === 'dark' && s.dark_brand) || s.brand_primary || '#1f5c3d';
   applyTheme();
   document.title = appName(s);
   const custom = appName(s) !== DEFAULT_APP_NAME;

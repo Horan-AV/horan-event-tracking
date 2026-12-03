@@ -193,6 +193,7 @@ Everything here is saved with your data, so it's in every backup and shows the s
 - Anyone can switch just their own device with the moon button at the bottom of the sidebar.
 - Each mode has its own colours for the background, cards, text, sidebar and sidebar text. Changes preview straight away; press **Save settings** to keep them.
 - **Reset** goes back to the standard colours.
+- **Brand colours** (Settings → Customisation → Logo & app icon): Primary, Accent and Grey for light mode, and the same for **dark mode**. Dark mode uses the light mode ones until you untick **Same as light mode** and choose its own — e.g. a lighter green that stands out on a dark background. Quotes, invoices and PDFs always use the light mode colours.
 - Every colour has a **hex code** box next to its picker. Type or paste a code like `#1f5c3d` (or the short form `#c9a`), or use the picker and the code follows. This works for brand colours, the light and dark mode colours, and room plan shapes.
 
 **Fonts.** Pick a font for text and another for headings. The choices are:
@@ -897,4 +898,4 @@ On a Mac, drag the app from Applications to the Bin. On Linux (or a Terminal ins
 - **Your browser opens the wrong app.** Set a default browser in System Settings, or run `HORAN_RMS_BROWSER=firefox horan-rms`.
 
 ---
-Horan Event Tracking v1.39.0 · © 2026 Horan AV (James Horan) · MIT licence · written with AI — see [AI_DISCLOSURE.md](AI_DISCLOSURE.md)
+Horan Event Tracking v1.40.0 · © 2026 Horan AV (James Horan) · MIT licence · written with AI — see [AI_DISCLOSURE.md](AI_DISCLOSURE.md)

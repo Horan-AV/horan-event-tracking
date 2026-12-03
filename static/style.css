@@ -1095,3 +1095,9 @@ tr.foldable:hover td { background: color-mix(in srgb, var(--brand) 6%, var(--sur
 /* what's in a package, listed under it on quotes and invoices */
 .pkg-contents { font-size: .9em; font-weight: 400; margin-top: 3px; line-height: 1.45; }
 td:has(> .pkg-contents) { font-weight: 600; }
+
+/* brand colours: a light and a dark set */
+.brand-modes { display: flex; gap: 24px; flex-wrap: wrap; }
+.brand-modes h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.brand-modes .check { margin-bottom: 6px; }
+[data-dark-brand].same .swatches { opacity: .5; }
