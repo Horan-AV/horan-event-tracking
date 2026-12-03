@@ -2,6 +2,12 @@
 
 Every version of Horan Event Tracking. The same list is in the app under **Settings → Change log**. The 🤖 line on each version says which AI model wrote it; see [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
 
+## 1.40.0 — 2026-12-03 · Brand colours for light and dark mode
+
+- Brand colours (Primary, Accent, Grey) can be different in dark mode: Settings → Customisation → Brand colours → Dark mode, untick “Same as light mode”. Changes preview straight away. Documents keep the light mode colours.
+
+🤖 Written by Claude (Anthropic) using Claude Code, directed and tested by James Horan
+
 ## 1.39.0 — 2026-12-03 · Packages: choose what the client sees, and search to add items
 
 - Packages with their own price: tick On quote & invoice for the items the client should see. Quotes, invoices and PDFs show the package as one line with those items listed under it (e.g. “1 x Allen & Heath AR2412”); the rest stay off. Ticks apply straight away, to jobs the package is already on too.
