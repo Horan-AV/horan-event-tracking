@@ -727,7 +727,7 @@ Linked quantities **round up to whole items**. Set 0.5 receivers per handheld fo
 
 
 1. Open the item in **Inventory**, for example *QSC K12.2 Speaker*.
-2. Under **Linked accessories**, choose an item, enter the quantity *per speaker*, and click **Link**. Repeat for each accessory.
+2. Under **Linked accessories**, find the item: start typing its name (or brand or code) and pick from the suggestions underneath (↑ ↓ and Enter work too), or click the box to browse. Items in the same category come first — the same subcategory, then the rest of the category — grouped under *Category › Subcategory*. The category list next to it narrows them to one category or subcategory. Enter the quantity *per speaker*, and click **Link**. Repeat for each accessory. **Suitable alternatives** are chosen the same way.
 3. Tick **Charge** if the accessory should be billed at its own day rate. Otherwise it's included free.
 
 From then on, adding K12s to a job adds the accessories underneath them automatically:
@@ -896,4 +896,4 @@ On a Mac, drag the app from Applications to the Bin. On Linux (or a Terminal ins
 - **Your browser opens the wrong app.** Set a default browser in System Settings, or run `HORAN_RMS_BROWSER=firefox horan-rms`.
 
 ---
-Horan Event Tracking v1.37.1 · © 2026 Horan AV (James Horan) · MIT licence · written with AI — see [AI_DISCLOSURE.md](AI_DISCLOSURE.md)
+Horan Event Tracking v1.38.0 · © 2026 Horan AV (James Horan) · MIT licence · written with AI — see [AI_DISCLOSURE.md](AI_DISCLOSURE.md)

@@ -2,6 +2,13 @@
 
 Every version of Horan Event Tracking. The same list is in the app under **Settings → Change log**. The 🤖 line on each version says which AI model wrote it; see [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
 
+## 1.38.0 — 2026-12-03 · Easier linking: search with suggestions, by category and subcategory
+
+- Linking accessories and adding suitable alternatives: type to search and pick from suggestions as you type (with what you typed highlighted), instead of a long list.
+- Items in the same category come first — its own subcategory, then the rest of the category — grouped under Category › Subcategory. A category list narrows them to any category or subcategory.
+
+🤖 Written by Claude (Anthropic) using Claude Code, directed and tested by James Horan
+
 ## 1.37.1 — 2026-12-02 · Shorter wording, and Stock is now Inventory
 
 - Shorter, plainer wording across the dashboard, Inventory, Global Scan, vendors and Settings — less explanation, more room.

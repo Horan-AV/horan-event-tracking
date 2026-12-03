@@ -1076,3 +1076,19 @@ tr.foldable:hover td { background: color-mix(in srgb, var(--brand) 6%, var(--sur
 .rules-table td { vertical-align: middle; }
 .rules-table select { min-width: 210px; }
 .radio-line { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin: 8px 0; }
+
+/* choosing a stock item: search with suggestions, by category and subcategory */
+.ipick { position: relative; flex: 1 1 320px; display: flex; gap: 6px; min-width: 0; }
+.ipick .ipick-q { flex: 1 1 auto; min-width: 0; }
+.ipick .ipick-cat { flex: 0 0 160px; min-width: 0; }
+.ipick.picked .ipick-q { border-color: var(--brand); font-weight: 600; }
+.ipick-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; max-height: 340px; overflow: auto;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); box-shadow: var(--shadow); }
+.ipick-group { position: sticky; top: 0; background: var(--surface-2); padding: 5px 10px; font-size: 12px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--border); }
+.ipick-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; }
+.ipick-row .thumb { width: 26px; height: 26px; }
+.ipick-row .ipick-name { flex: 1; min-width: 0; }
+.ipick-row:hover, .ipick-row.hl { background: var(--accent-soft); }
+.ipick-row mark { background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+.ipick-list .empty { padding: 12px; }
+@media (max-width: 640px) { .ipick { flex-wrap: wrap; } .ipick .ipick-cat { flex: 1 1 100%; } }
