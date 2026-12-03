@@ -457,9 +457,10 @@ Inventory is split into three tabs, each with only the fields that matter to it.
 | **Power distribution** | Fixed distros and boxes without a length: **number of sockets**, socket type, amp rating, and what it plugs into. |
 | **Packages** | A set of stock items added to a job together, e.g. "Sennheiser 4-way RF rack". See below. |
 
-**Packages.** Under **Inventory → Packages**, add a package, then add the items in it with how many of each per package.
+**Packages.** Under **Inventory → Packages**, add a package, then add the items in it with how many of each per package. Find each one by typing its name and picking from the suggestions (the package's own category comes first), or browse by category and subcategory.
 - Each item brings its linked items as usual, shown as a tree under it. **Untick** any this package doesn't need, and they're left out every time the package goes on a job. For example, untick the receiver PSUs when the rack runs off its own power distro, so you don't have to delete them from the prep sheet each time.
 - Give the package a **price per day** to charge one price for everything in it, or leave it at 0 to charge each item at its own rate.
+- **What the client sees:** with a package price, tick **On quote & invoice** next to the items the client should see. On quotes, invoices and PDFs the package is one line with those items listed under it, e.g. *SQ5 Package* then *1 x Allen & Heath AR2412*, *2 x IEC to 13a*. Unticked items stay off their documents (they're still on the prep list). Ticks take effect straight away, on jobs the package is already on too.
 - On a job the package is one line with its contents underneath ("in package"). Changing the number of packages scales everything inside it.
 - Availability, shortages and check out / in work item by item, so a package can never be short itself.
 
@@ -896,4 +897,4 @@ On a Mac, drag the app from Applications to the Bin. On Linux (or a Terminal ins
 - **Your browser opens the wrong app.** Set a default browser in System Settings, or run `HORAN_RMS_BROWSER=firefox horan-rms`.
 
 ---
-Horan Event Tracking v1.38.0 · © 2026 Horan AV (James Horan) · MIT licence · written with AI — see [AI_DISCLOSURE.md](AI_DISCLOSURE.md)
+Horan Event Tracking v1.39.0 · © 2026 Horan AV (James Horan) · MIT licence · written with AI — see [AI_DISCLOSURE.md](AI_DISCLOSURE.md)

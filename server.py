@@ -39,7 +39,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlencode, urlparse
 
-VERSION = "1.38.0"
+VERSION = "1.39.0"
 # Where "Update from GitHub" looks for new releases (owner/repository). Set this to your own repository
 # before publishing; it can also be changed in Settings > Software update.
 GITHUB_REPO = "Horan-AV/horan-event-tracking"
@@ -4263,7 +4263,7 @@ def render_invoice_pdf(pdf, job, s, doc, logo, vat_rate, layout=None):
             m = jload(it.get("meta"))
             run = m.get("type") in ("cable_run", "stage")
             included = bool(it.get("parent_item_id")) and not it["unit_price"] and not it["line_total"]
-            if included and not show_incl:
+            if it.get("hide_on_docs") or (included and not show_incl):
                 continue
             vals = {"Qty": fmt_num(it["quantity"]), "Code": it.get("product_sku") or ""}
             if run:
@@ -4278,6 +4278,8 @@ def render_invoice_pdf(pdf, job, s, doc, logo, vat_rate, layout=None):
                                  "Disc": f"{fmt_num(it['discount_pct'])}%" if it["discount_pct"] else "",
                                  "Total": money_(it["line_total"])})
             row([vals.get(n, "") for n, _ in right_cols], desc, depth)
+            for c in it.get("pkg_contents") or []:   # what's in the package, listed under it
+                row([""] * len(right_cols), f"{fmt_num(c['qty'])} x {c['name']}", depth + 1)
         if lay["show_subtotals"]:
             need(18)
             y0 = state["y"]
@@ -4871,7 +4873,7 @@ def package_tree(conn, pid, seen, excluded, depth=0):
 
 def package_components(conn, pkg_id):
     comps = rows(conn.execute(
-        "SELECT c.id, c.product_id, c.quantity, p.name, p.sku, p.day_rate, p.archived, p.item_type, "
+        "SELECT c.id, c.product_id, c.quantity, c.show_on_docs, p.name, p.sku, p.day_rate, p.archived, p.item_type, "
         "(SELECT i.id FROM product_images i WHERE i.product_id = p.id ORDER BY i.sort, i.id LIMIT 1) AS image_id "
         "FROM package_items c JOIN products p ON p.id = c.product_id WHERE c.package_id = ? ORDER BY c.sort, c.id", (pkg_id,)))
     for c in comps:
@@ -4919,6 +4921,8 @@ def api_component_put(req, conn, cid):
         if q <= 0:
             raise ApiError(400, "Quantity must be more than 0")
         conn.execute("UPDATE package_items SET quantity = ? WHERE id = ?", (q, cid))
+    if "show_on_docs" in d:   # listed under the package on quotes and invoices
+        conn.execute("UPDATE package_items SET show_on_docs = ? WHERE id = ?", (1 if d["show_on_docs"] else 0, cid))
     if "exclude" in d:  # {"exclude": product_id, "excluded": true/false} - take a linked item out of (or back into) the package
         ex = as_int(d["exclude"], "exclude")
         if d.get("excluded", True):
@@ -4937,6 +4941,40 @@ def api_component_delete(req, conn, cid):
     conn.execute("DELETE FROM package_items WHERE id = ?", (cid,))
     conn.commit()
     return api_product(req, conn, c["package_id"])
+
+
+def package_doc_lists(conn, items):
+    """How packages read on quotes and invoices. The free items in a package (and what they bring) aren't lines of
+    their own there: the package line lists the ones its package says to show - pkg_contents: [{qty, name}], e.g.
+    "1 x Allen & Heath AR2412" - and the rest are hidden (hide_on_docs). Items with their own price stay as lines."""
+    by_id = {it["id"]: it for it in items}
+    role = lambda it: (jload(it.get("meta")) or {}).get("role")
+    kids = [it for it in items if role(it) == "package" and it.get("parent_item_id") in by_id]
+    pkgs = {by_id[it["parent_item_id"]]["product_id"] for it in kids}
+    show = set()
+    if pkgs:
+        marks = ",".join("?" * len(pkgs))
+        show = {(r[0], r[1]) for r in conn.execute(
+            f"SELECT package_id, product_id FROM package_items WHERE show_on_docs = 1 AND package_id IN ({marks})", list(pkgs))}
+    hidden = set()
+    for it in kids:
+        if it.get("unit_price"):
+            continue
+        parent = by_id[it["parent_item_id"]]
+        hidden.add(it["id"])
+        it["hide_on_docs"] = True
+        if (parent["product_id"], it["product_id"]) in show:
+            per = it.get("accessory_qty") or ((it["quantity"] or 0) / (parent["quantity"] or 1))
+            parent.setdefault("pkg_contents", []).append({"qty": per, "name": it.get("description") or it.get("product_name") or ""})
+    grew = True
+    while grew:   # what those bring for free goes with them
+        grew = False
+        for it in items:
+            if it["id"] not in hidden and it.get("parent_item_id") in hidden and not it.get("unit_price"):
+                hidden.add(it["id"])
+                it["hide_on_docs"] = True
+                grew = True
+    return items
 
 
 def add_package(conn, line_id):
@@ -6489,7 +6527,7 @@ def job_detail(conn, jid):
         job["contact"] = None
     attach_rules(conn, [job])
     items = effective_sections(price_items(job, load_items(conn, [jid])[jid]))
-    job["items"] = items
+    job["items"] = package_doc_lists(conn, items)
     job["sections"] = job_sections(conn, job, items)
     job["checks"] = check_summary(conn, jid)
     job["totals"] = totals(job, items, vat_rate_of(conn), vat_registered(conn))
@@ -9537,7 +9575,8 @@ def init_db():
                              ("products", "patch_kind", "TEXT NOT NULL DEFAULT ''"),
                              ("products", "dmx_modes", "TEXT NOT NULL DEFAULT ''"),
                              ("contacts", "rate_rules", "TEXT NOT NULL DEFAULT ''"),
-                             ("jobs", "rate_rules", "TEXT NOT NULL DEFAULT ''")):
+                             ("jobs", "rate_rules", "TEXT NOT NULL DEFAULT ''"),
+                             ("package_items", "show_on_docs", "INTEGER NOT NULL DEFAULT 0")):
         if col not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
     for k, v in DEFAULT_SETTINGS.items():
@@ -9549,6 +9588,11 @@ def init_db():
     if not conn.execute("SELECT 1 FROM settings WHERE key = 'migrated_stock_types'").fetchone():
         migrate_stock_types(conn)
         conn.execute("INSERT INTO settings(key, value) VALUES('migrated_stock_types', '1')")
+    if not conn.execute("SELECT 1 FROM settings WHERE key = 'migrated_pkg_docs'").fetchone():
+        # 1.39: each item in a package says whether it's listed on quotes and invoices. Before, one setting decided.
+        if (conn.execute("SELECT value FROM settings WHERE key = 'show_included_accessories'").fetchone() or ["0"])[0] == "1":
+            conn.execute("UPDATE package_items SET show_on_docs = 1")
+        conn.execute("INSERT INTO settings(key, value) VALUES('migrated_pkg_docs', '1')")
     if not conn.execute("SELECT 1 FROM settings WHERE key = 'migrated_rate_rules'").fetchone():
         # 1.37: jobs already invoiced stay charged for every day, whatever day rate rules are set up later
         conn.execute("UPDATE jobs SET rate_rules = '[]' WHERE rate_rules = '' AND (status = 'invoiced' OR invoice_date IS NOT NULL)")

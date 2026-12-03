@@ -2,6 +2,21 @@
   "_about": "Change log shown in Settings. Each version lists what changed. 'fulfils' lists the request IDs (from Export requests) it completes - those requests are marked done when this version is installed. A change with 'credit' shows who suggested it (from the optional Name/Alias and Company they gave). 'ai' says how the version was made: which AI model wrote it, as recorded in the development logs.",
   "versions": [
     {
+      "version": "1.39.0",
+      "date": "2026-12-03",
+      "title": "Packages: choose what the client sees, and search to add items",
+      "changes": [
+        {
+          "text": "Packages with their own price: tick On quote & invoice for the items the client should see. Quotes, invoices and PDFs show the package as one line with those items listed under it (e.g. “1 x Allen & Heath AR2412”); the rest stay off. Ticks apply straight away, to jobs the package is already on too."
+        },
+        {
+          "text": "Adding items to a package uses the same search with suggestions as linking: type to find, or browse by category and subcategory."
+        }
+      ],
+      "fulfils": [],
+      "ai": "Written by Claude (Anthropic) using Claude Code, directed and tested by James Horan"
+    },
+    {
       "version": "1.38.0",
       "date": "2026-12-03",
       "title": "Easier linking: search with suggestions, by category and subcategory",
