@@ -2,6 +2,18 @@
   "_about": "Change log shown in Settings. Each version lists what changed. 'fulfils' lists the request IDs (from Export requests) it completes - those requests are marked done when this version is installed. A change with 'credit' shows who suggested it (from the optional Name/Alias and Company they gave). 'ai' says how the version was made: which AI model wrote it, as recorded in the development logs.",
   "versions": [
     {
+      "version": "1.41.0",
+      "date": "2026-12-09",
+      "title": "Number jobs by date",
+      "changes": [
+        {
+          "text": "Jobs & quotes → Number by date… puts job numbers in date order for jobs not invoiced yet — e.g. a party added later for April moves between January’s and May’s. Invoiced jobs keep their numbers, no numbers are skipped, and you see every change first. Invoice numbers follow, as they’re the job number until the invoice is issued."
+        }
+      ],
+      "fulfils": [],
+      "ai": "Written by Claude (Anthropic) using Claude Code, directed and tested by James Horan"
+    },
+    {
       "version": "1.40.0",
       "date": "2026-12-03",
       "title": "Brand colours for light and dark mode",
