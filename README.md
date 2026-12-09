@@ -641,6 +641,8 @@ On an item's page, **Save as the day rate** updates its rate for new quotes. Quo
 
 A client can have their own job number prefix and count. Edit the client and fill in **Job number prefix** (e.g. `ACME-`) and, if you like, **Their next job number**. Their new jobs are then numbered ACME-1, ACME-2… and everyone else's keep your usual numbering. A job keeps its number if you change its client later.
 
+**Number by date.** Jobs are numbered in the order you add them, so a job added later for an earlier date gets a higher number. **Jobs & quotes → Number by date…** puts them back in date order: the jobs that haven't been invoiced yet swap their numbers so the earliest has the lowest — e.g. January `-1`, May `-2`, then an April job added later (`-3`) become January `-1`, April `-2`, May `-3`. Invoiced jobs keep their numbers, no numbers are skipped, and new jobs carry on as before. Each series (your numbering, and each client's own prefix) is done on its own; you see every change first and choose which to do. Quotes already sent keep the old number, and a quote in Zoho changes when you send it again.
+
 ## Terms of hire
 
 On a job, **Documents → Terms of hire** prints your terms for that job, with the client's name, the job's name, number, dates (and times) and venue filled in, and lines for both sides to sign. Write your terms once in **Settings → Company information → Documents → Terms of hire sheet**; these are filled in for each job: `{client}` `{company}` `{contact}` `{job_name}` `{job_number}` `{dates}` `{start}` `{end}` `{venue}` `{reference}` `{your_company}` `{today}`. The app comes with a short example — have your own terms checked by an adviser.
@@ -898,4 +900,4 @@ On a Mac, drag the app from Applications to the Bin. On Linux (or a Terminal ins
 - **Your browser opens the wrong app.** Set a default browser in System Settings, or run `HORAN_RMS_BROWSER=firefox horan-rms`.
 
 ---
-Horan Event Tracking v1.40.0 · © 2026 Horan AV (James Horan) · MIT licence · written with AI — see [AI_DISCLOSURE.md](AI_DISCLOSURE.md)
+Horan Event Tracking v1.41.0 · © 2026 Horan AV (James Horan) · MIT licence · written with AI — see [AI_DISCLOSURE.md](AI_DISCLOSURE.md)

@@ -39,7 +39,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlencode, urlparse
 
-VERSION = "1.40.0"
+VERSION = "1.41.0"
 # Where "Update from GitHub" looks for new releases (owner/repository). Set this to your own repository
 # before publishing; it can also be changed in Settings > Software update.
 GITHUB_REPO = "Horan-AV/horan-event-tracking"
@@ -2193,6 +2193,10 @@ def describe(fn_name, conn, req, groups, body, result, pre):
         return ("job", f"Created job {r.get('number', '')} {r.get('name', '')}".strip(), r.get("id"), None)
     if fn_name == "api_invoice_number":
         return ("job", f"Invoice number changed from {r.get('old_invoice_number', '')} to {(r.get('invoice') or {}).get('number', '')}", g[0], None)
+    if fn_name == "api_jobs_renumber":
+        if not r.get("applied"):
+            return None
+        return ("job", f"Put {r.get('changed', 0)} job number{'' if r.get('changed') == 1 else 's'} in date order", None, None)
     if fn_name == "api_invoices_renumber":
         if not r.get("applied"):
             return None
@@ -6415,6 +6419,54 @@ def next_job_number(conn, contact_id=None):
     conn.execute("INSERT INTO settings(key, value) VALUES('next_job_number', ?) "
                  "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (str(n + 1),))
     return f"{prefix}{n}"
+
+
+def renumber_plan(conn):
+    """Job numbers in date order, for jobs not invoiced yet. Each numbering series (a prefix: yours, or a client's own)
+    on its own: its jobs that can change share out the numbers they already have, earliest job first - so nothing is
+    skipped and the next new number stays the same. Invoiced jobs keep theirs."""
+    series = {}
+    for j in rows(conn.execute("SELECT id, number, name, start_date, start_time, status, invoice_date, zoho_invoice_id, "
+                               "zoho_estimate_number FROM jobs")):
+        m = re.match(r"^(.*?)(\d+)$", j["number"] or "")
+        if not m:
+            continue
+        j["prefix"], j["digits"] = m.group(1), m.group(2)
+        invoiced = j["status"] == "invoiced" or j["invoice_date"] or j["zoho_invoice_id"]
+        s = series.setdefault(j["prefix"], {"prefix": j["prefix"], "jobs": [], "kept": 0})
+        if invoiced:
+            s["kept"] += 1
+        else:
+            s["jobs"].append(j)
+    out = []
+    for s in series.values():
+        jobs = s["jobs"]
+        slots = sorted((j["digits"] for j in jobs), key=lambda d: (int(d), d))
+        by_date = sorted(jobs, key=lambda j: (j["start_date"] or "", j["start_time"] or "", int(j["digits"]), j["id"]))
+        changes = [{"job_id": j["id"], "name": j["name"], "start_date": j["start_date"], "old": j["number"],
+                    "new": f"{s['prefix']}{d}", "in_zoho": bool(j["zoho_estimate_number"])}
+                   for j, d in zip(by_date, slots) if f"{s['prefix']}{d}" != j["number"]]
+        if changes:
+            out.append({"prefix": s["prefix"], "changes": changes, "kept": s["kept"]})
+    return sorted(out, key=lambda s: s["prefix"].lower())
+
+
+@route("POST", "/api/jobs/renumber")
+def api_jobs_renumber(req, conn):
+    """{apply: false} lists the changes; {apply: true, prefixes: [...]} makes them for those series (all if none given)."""
+    d = req.json() or {}
+    plan = renumber_plan(conn)
+    if not d.get("apply"):
+        return {"series": plan}
+    want = d.get("prefixes")
+    chosen = [s for s in plan if want is None or s["prefix"] in want]
+    changes = [c for s in chosen for c in s["changes"]]
+    for c in changes:   # two steps, as the numbers swap among themselves and each must stay unique
+        conn.execute("UPDATE jobs SET number = ? WHERE id = ?", (f"__renumbering-{c['job_id']}", c["job_id"]))
+    for c in changes:
+        conn.execute("UPDATE jobs SET number = ?, updated_at = ? WHERE id = ?", (c["new"], now_iso(), c["job_id"]))
+    conn.commit()
+    return {"applied": True, "changed": len(changes), "series": chosen}
 
 
 def validate_job_dates(data):

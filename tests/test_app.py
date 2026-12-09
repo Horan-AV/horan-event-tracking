@@ -1278,6 +1278,34 @@ class TestPackageDocs(ServerCase):
         self.assertEqual(line["pkg_contents"], [{"qty": 1, "name": "Doc SQ5 Desk"}])
 
 
+class TestJobRenumber(ServerCase):
+    def test_numbers_in_date_order_but_invoiced_keep_theirs(self):
+        c = self.c
+        _, cl = c.post("/contacts", {"name": "Rosie", "job_prefix": "rosiebirthdayparty-", "next_job_number": 1})
+        def job(name, start):
+            return c.post("/jobs", {"name": name, "contact_id": cl["id"], "start_date": start, "end_date": start})[1]
+        jan, may = job("January party", "2031-01-10"), job("May party", "2031-05-10")
+        apr = job("April party", "2031-04-10")
+        self.assertEqual([jan["number"], may["number"], apr["number"]], ["rosiebirthdayparty-1", "rosiebirthdayparty-2", "rosiebirthdayparty-3"])
+        plan = c.post("/jobs/renumber", {})[1]["series"]
+        s = next(x for x in plan if x["prefix"] == "rosiebirthdayparty-")
+        self.assertEqual({(x["old"], x["new"]) for x in s["changes"]}, {("rosiebirthdayparty-2", "rosiebirthdayparty-3"), ("rosiebirthdayparty-3", "rosiebirthdayparty-2")})
+        self.assertEqual(c.get(f"/jobs/{may['id']}")[1]["number"], "rosiebirthdayparty-2")      # nothing changes until it's applied
+        r = c.post("/jobs/renumber", {"apply": True, "prefixes": ["rosiebirthdayparty-"]})[1]
+        self.assertEqual(r["changed"], 2)
+        num = lambda j: c.get(f"/jobs/{j['id']}")[1]["number"]
+        self.assertEqual([num(jan), num(apr), num(may)], ["rosiebirthdayparty-1", "rosiebirthdayparty-2", "rosiebirthdayparty-3"])
+        # the next new job carries on as before
+        self.assertEqual(job("June party", "2031-06-10")["number"], "rosiebirthdayparty-4")
+        # an invoiced job keeps its number; the rest share the others
+        c.request("POST", "/api/invoices/pdf", {"ids": [jan["id"]], "doc": "invoice"}, raw=True)
+        feb = job("February party", "2031-02-10")     # -5, but earlier than April (-2)
+        c.post("/jobs/renumber", {"apply": True})
+        self.assertEqual([num(jan), num(feb), num(apr), num(may)], ["rosiebirthdayparty-1", "rosiebirthdayparty-2", "rosiebirthdayparty-3", "rosiebirthdayparty-4"])
+        self.assertFalse([x for x in c.post("/jobs/renumber", {})[1]["series"] if x["prefix"] == "rosiebirthdayparty-"])   # all in order now
+        self.assertIn("job numbers in date order", c.get("/activity")[1][0]["summary"])
+
+
 class TestDayRates(ServerCase):
     def test_rules_usual_client_job_and_invoiced(self):
         c = self.c

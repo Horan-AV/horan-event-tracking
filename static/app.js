@@ -630,6 +630,35 @@ function rateRulesModal({ title, own, inheritLabel, inheritRules, fixed, hireDay
   });
 }
 
+/** Put job numbers in date order: only jobs not invoiced yet, each series on its own, after seeing the changes. */
+async function renumberJobsModal() {
+  let plan;
+  try { plan = (await post('/jobs/renumber', {})).series; } catch (ex) { toast(ex.message, 'error'); return null; }
+  if (!plan.length) { toast('Job numbers are already in date order (jobs already invoiced keep theirs)'); return null; }
+  return new Promise((resolve) => {
+    const m = openModal(`<header><h2>Number jobs by date</h2><button type="button" class="icon-btn" data-x aria-label="Close">×</button></header>
+      <div class="modal-body">
+        <p style="margin-top:0">Jobs that haven’t been invoiced swap their numbers so the earliest job has the lowest. Invoiced jobs keep theirs, no numbers are skipped, and new jobs carry on from where they would have.</p>
+        ${plan.map((s, i) => `<div class="renum-series"><label class="check"><input type="checkbox" data-renum="${i}" checked>
+          <strong>${esc(s.prefix || '(no prefix)')}…</strong> <span class="muted small">${plural(s.changes.length, 'job')} change${s.kept ? ` · ${plural(s.kept, 'invoiced job')} keep${s.kept === 1 ? 's' : ''} ${s.kept === 1 ? 'its' : 'their'} number` : ''}</span></label>
+          <div class="table-wrap"><table class="table compact"><tbody>${s.changes.map((c) => `<tr><td class="nowrap">${esc(fmtDate(c.start_date))}</td><td>${esc(c.name)}</td>
+            <td class="nowrap"><span class="mono muted">${esc(c.old)}</span> → <span class="mono"><b>${esc(c.new)}</b></span>${c.in_zoho ? ' <span class="badge warn" title="Send its quote to Zoho again to change it there">Zoho quote</span>' : ''}</td></tr>`).join('')}</tbody></table></div></div>`).join('')}
+        <p class="muted small">Quotes you’ve already sent show the old number. Invoice numbers follow the job number until the invoice is issued.</p></div>
+      <footer><button class="btn" data-x>Cancel</button><button class="btn primary" data-renum-go>Renumber</button></footer>`, { wide: true });
+    const done = (v) => { m.close(); resolve(v); };
+    m.wrap.addEventListener('cancel', () => done(null));
+    $$('[data-x]', m.el).forEach((b) => (b.onclick = () => done(null)));
+    $('[data-renum-go]', m.el).onclick = async () => {
+      const prefixes = $$('[data-renum]', m.el).filter((x) => x.checked).map((x) => plan[Number(x.dataset.renum)].prefix);
+      if (!prefixes.length) { toast('Tick at least one series', 'error'); return; }
+      try {
+        const r = await post('/jobs/renumber', { apply: true, prefixes });
+        toast(`${plural(r.changed, 'job')} renumbered`, 'ok'); done(r);
+      } catch (ex) { toast(ex.message, 'error'); }
+    };
+  });
+}
+
 async function discountModal(view) {
   const j = S.job, t = j.totals, cur = S.settings.currency ?? '£';
   const isAmount = (j.discount_amount || 0) > 0;
@@ -1238,7 +1267,7 @@ async function renderDashboard(view) {
 async function renderJobs(view) {
   view.innerHTML = `<div class="page">
     <div class="page-head"><div><h1>Jobs &amp; quotes</h1></div>
-      <div class="actions"><button class="btn" data-invoices>Invoices…</button><button class="btn" data-export>Export CSV</button>
+      <div class="actions"><button class="btn" data-renumber-jobs title="Give jobs not invoiced yet numbers in date order">Number by date…</button><button class="btn" data-invoices>Invoices…</button><button class="btn" data-export>Export CSV</button>
         <button class="btn primary" data-new-job>New job</button></div></div>
     <div class="toolbar">
       <div class="tabs">${JOB_FILTERS.map(([k, l]) => `<button data-filter="${k}" class="${S.jobFilter === k ? 'active' : ''}">${l}</button>`).join('')}</div>
@@ -1278,6 +1307,7 @@ async function renderJobs(view) {
     if (e.target.closest('[data-new-job]')) { e.preventDefault(); newJob(); return; }
     if (e.target.closest('[data-export]')) { download('/export/jobs.csv'); return; }
     if (e.target.closest('[data-invoices]')) { invoicesModal().then((r) => { if (r) load(); }); return; }
+    if (e.target.closest('[data-renumber-jobs]')) { renumberJobsModal().then((r) => { if (r) load(); }); return; }
     baseClick(e);
   };
   $('[data-q]', view).oninput = debounce((e) => { S.jobQuery = e.target.value.trim(); load(); }, 220);
