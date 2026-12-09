@@ -1103,3 +1103,9 @@ td:has(> .pkg-contents) { font-weight: 600; }
 [data-dark-brand].same .swatches { opacity: .5; }
 .renum-series { margin: 10px 0 14px; }
 .renum-series .table-wrap { max-height: 260px; overflow: auto; margin-top: 6px; }
+
+/* a line that's on the quote but not charged for */
+td.no-charge input { text-decoration: line-through; color: var(--muted); }
+.icon-btn.free-btn { font-weight: 700; position: relative; }
+.icon-btn.free-btn.on { color: var(--muted); }
+.icon-btn.free-btn.on::after { content: ''; position: absolute; left: 22%; right: 22%; top: 50%; border-top: 2px solid currentColor; transform: rotate(-35deg); }

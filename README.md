@@ -754,6 +754,7 @@ Linking only affects items added to a job *after* you set up the link.
 ### How pricing works
 
 - A rental line costs quantity × day rate × days, less any line discount.
+- **No charge:** the **£** button on a line keeps it on the quote and invoice but doesn't charge for it — it shows the quantity and **Included** instead of a price. Handy for kit you throw in, e.g. IEMs, a drum loom and spare XLRs on an engineer-only gig. Its day rate is kept (shown crossed out), so pressing **£** again charges for it. No-charge lines aren't in invoice exports or Zoho.
 - "Days" defaults to every day of the hire, unless your **day rate rules** say otherwise (below). To charge one job a set number of days, use **Change** next to *Charged days* on the job.
 - **Day rate rules** (Settings → Company information → **Day rates**) charge hires by their length. Each rule is for hires of so many days (e.g. 3 to 3, or 7 and longer) and charges them one of three ways: **as … days in all** (a 4–6 day hire charged as 3 days), **each day at … × the day rate** (a 3-day hire at 0.75 a day = 2.25 days), or **… days for each week** (3 days a week; days left over use the other rules, so 10 days = 3 + 3 × 0.75). The first rule that fits is used, and the card shows what 1, 2, 3… 28-day hires come to.
   - **A client** can have rules of their own, or be charged every day: **Day rates → Change** on their page. Their jobs use them instead of yours.
@@ -900,4 +901,4 @@ On a Mac, drag the app from Applications to the Bin. On Linux (or a Terminal ins
 - **Your browser opens the wrong app.** Set a default browser in System Settings, or run `HORAN_RMS_BROWSER=firefox horan-rms`.
 
 ---
-Horan Event Tracking v1.41.0 · © 2026 Horan AV (James Horan) · MIT licence · written with AI — see [AI_DISCLOSURE.md](AI_DISCLOSURE.md)
+Horan Event Tracking v1.42.0 · © 2026 Horan AV (James Horan) · MIT licence · written with AI — see [AI_DISCLOSURE.md](AI_DISCLOSURE.md)

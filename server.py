@@ -39,7 +39,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlencode, urlparse
 
-VERSION = "1.41.0"
+VERSION = "1.42.0"
 # Where "Update from GitHub" looks for new releases (owner/repository). Set this to your own repository
 # before publishing; it can also be changed in Settings > Software update.
 GITHUB_REPO = "Horan-AV/horan-event-tracking"
@@ -818,6 +818,7 @@ ITEM_SPEC = {
     "product_id": int_or_none, "kind": kind_field, "description": as_str,
     "quantity": as_float, "unit_price": as_float, "days": float_or_none,
     "discount_pct": as_float, "sort": as_int,
+    "no_charge": bool_int,   # on the quote and invoice but not charged for (its rate is kept, for if that changes)
 }
 
 
@@ -964,7 +965,7 @@ def price_items(job, items):
         else:
             days = 1.0
         it["effective_days"] = days
-        it["line_total"] = round(
+        it["line_total"] = 0.0 if it.get("no_charge") else round(
             (it["quantity"] or 0) * (it["unit_price"] or 0) * days * (1 - (it["discount_pct"] or 0) / 100.0), 2)
     return items
 
@@ -2231,6 +2232,8 @@ def describe(fn_name, conn, req, groups, body, result, pre):
             bits.append("description")
         if "section_id" in body:
             bits.append("moved to another section")
+        if "no_charge" in body:
+            bits.append("no charge" if body["no_charge"] else "charged again")
         if not bits:
             return None
         return ("item", f"Changed {pre['description']}: {', '.join(bits)}", pre["job_id"], pre["product_id"])
@@ -3519,8 +3522,8 @@ def zoho_invoice_body(conn, job, customer_id, tax_id):
     lines = []
     for it in ordered:
         total = it["line_total"]
-        if not total and not it["unit_price"]:
-            continue  # free/included accessory or cable-run heading - not billed
+        if (not total and not it["unit_price"]) or it.get("no_charge"):
+            continue  # free/included accessory, no-charge line or cable-run heading - not billed
         qty = it["quantity"] or 0
         bits = []
         if it["kind"] == "rental":
@@ -3755,7 +3758,7 @@ def invoice_lines(job, vat_rate, cur="£"):
                  else "less job discount")
     for it, depth in _ordered_items(job):
         total = it["line_total"]
-        if not total and not it["unit_price"]:
+        if (not total and not it["unit_price"]) or it.get("no_charge"):
             continue
         bits = []
         if it["kind"] == "rental":
@@ -4270,6 +4273,7 @@ def render_invoice_pdf(pdf, job, s, doc, logo, vat_rate, layout=None):
             included = bool(it.get("parent_item_id")) and not it["unit_price"] and not it["line_total"]
             if it.get("hide_on_docs") or (included and not show_incl):
                 continue
+            included = included or bool(it.get("no_charge"))   # shown, but as Included rather than a price
             vals = {"Qty": fmt_num(it["quantity"]), "Code": it.get("product_sku") or ""}
             if run:
                 desc = f"{it['description']} (each: {m.get('summary', '')})"
@@ -9629,7 +9633,8 @@ def init_db():
                              ("products", "dmx_modes", "TEXT NOT NULL DEFAULT ''"),
                              ("contacts", "rate_rules", "TEXT NOT NULL DEFAULT ''"),
                              ("jobs", "rate_rules", "TEXT NOT NULL DEFAULT ''"),
-                             ("package_items", "show_on_docs", "INTEGER NOT NULL DEFAULT 0")):
+                             ("package_items", "show_on_docs", "INTEGER NOT NULL DEFAULT 0"),
+                             ("job_items", "no_charge", "INTEGER NOT NULL DEFAULT 0")):
         if col not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
     for k, v in DEFAULT_SETTINGS.items():
