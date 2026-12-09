@@ -2,6 +2,18 @@
   "_about": "Change log shown in Settings. Each version lists what changed. 'fulfils' lists the request IDs (from Export requests) it completes - those requests are marked done when this version is installed. A change with 'credit' shows who suggested it (from the optional Name/Alias and Company they gave). 'ai' says how the version was made: which AI model wrote it, as recorded in the development logs.",
   "versions": [
     {
+      "version": "1.42.0",
+      "date": "2026-12-09",
+      "title": "No charge: items on the quote without a price",
+      "changes": [
+        {
+          "text": "The £ button on a job line sets it to No charge: it stays on the quote, invoice and PDF with its quantity, showing Included instead of a price — e.g. IEMs, a drum loom or spare XLRs on an engineer-only gig. Its day rate is kept, so pressing £ again charges for it."
+        }
+      ],
+      "fulfils": [],
+      "ai": "Written by Claude (Anthropic) using Claude Code, directed and tested by James Horan"
+    },
+    {
       "version": "1.41.0",
       "date": "2026-12-09",
       "title": "Number jobs by date",

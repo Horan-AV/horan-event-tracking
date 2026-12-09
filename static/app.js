@@ -339,6 +339,8 @@ function heightCm(text) {
   return u === 'mm' ? v / 10 : u === 'm' ? v * 100 : (u === 'cm' || v >= 10 ? v : v * 100);
 }
 const isIncluded = (it) => it.parent_item_id && !Number(it.unit_price);
+/** Shown on documents without a price: a free linked accessory, or a line set to No charge. */
+const isFree = (it) => !!Number(it.no_charge) || isIncluded(it);
 /** On a quote or invoice: what's in a package, listed under it - e.g. "1 x Allen & Heath AR2412". */
 const pkgContents = (it) => (it.pkg_contents && it.pkg_contents.length
   ? `<div class="pkg-contents">${it.pkg_contents.map((c) => `${num(c.qty)} x ${esc(c.name)}`).join('<br>')}</div>` : '');
@@ -1389,12 +1391,12 @@ function lineRow(job, it, rental) {
       <td class="desc">${it.parent_item_id ? '<span class="acc-mark" aria-hidden="true">↳</span>' : ''}<input data-f="description" value="${esc(it.description)}" aria-label="Description">
         <small>${patchChip(job, it)}${metaOf(it).role === 'patch-mic' ? `<a class="patch-chip" href="/patch/${job.id}/audio" title="Added by the audio patch: its quantity follows the patch">from the audio patch</a> ` : ''}${metaOf(it).role === 'patch-light' ? `<a class="patch-chip" href="/patch/${job.id}/lighting" title="Added by the lighting patch: its quantity follows the patch">from the lighting patch</a> ` : ''}${it.added_by && !it.parent_item_id ? `<span class="by-note" title="Added by ${esc(it.added_by)}">${esc(initials(it.added_by))}</span> ` : ''}${it.product_brand ? `<span class="line-brand">${esc(it.product_brand)}</span> · ` : ''}${it.product_id ? `<a href="/product/${it.product_id}">${esc(it.product_sku || 'View stock item')}</a>` : ''}${it.parent_item_id ? ` <span class="muted">· ${job.items.some((x) => x.id === it.parent_item_id && isRun(x)) ? `part of ${groupWord(job.items.find((x) => x.id === it.parent_item_id))}` : (metaOf(it).role === 'package' ? 'in package' : `linked accessory${isIncluded(it) ? ', included' : ''}`)}</span>` : ''}</small></td>
       <td class="n"><input data-f="quantity" type="number" step="any" min="0" value="${num(it.quantity)}" aria-label="Quantity"></td>
-      <td class="n"><input data-f="unit_price" type="number" step="0.01" min="0" value="${num(it.unit_price)}" aria-label="Price"></td>
+      <td class="n ${it.no_charge ? 'no-charge' : ''}"><input data-f="unit_price" type="number" step="0.01" min="0" value="${num(it.unit_price)}" aria-label="Price" ${it.no_charge ? 'title="No charge: on the quote and invoice as Included. Its rate is kept for if you charge for it."' : ''}></td>
       ${rental ? `<td class="n"><input data-f="days" type="number" step="any" min="0" placeholder="${num(cdays)}" value="${it.days ?? ''}" aria-label="Days" title="Blank = job's chargeable days"></td>` : ''}
       <td class="n"><input data-f="discount_pct" type="number" step="any" min="0" max="100" placeholder="0" value="${it.discount_pct ? num(it.discount_pct) : ''}" aria-label="Discount"></td>
-      <td class="n total">${money(it.line_total)}</td>
+      <td class="n total">${it.no_charge ? '<span class="badge" title="On the quote and invoice as Included">No charge</span>' : money(it.line_total)}</td>
       ${rental ? `<td>${availBadge(job, it)}</td>` : ''}
-      <td class="nowrap">${rental && !it.parent_item_id && job.sections.length ? `<button class="icon-btn move" data-move-item="${it.id}" title="Move to another section" aria-label="Move to section">⇅</button>` : ''}<button class="icon-btn" data-del-item="${it.id}" title="Remove line" aria-label="Remove line">×</button></td>
+      <td class="nowrap"><button class="icon-btn free-btn ${it.no_charge ? 'on' : ''}" data-no-charge="${it.id}" title="${it.no_charge ? 'Charge for it again' : 'No charge — it stays on the quote and invoice, as Included'}" aria-label="${it.no_charge ? 'Charge for it' : 'No charge'}" aria-pressed="${it.no_charge ? 'true' : 'false'}">£</button>${rental && !it.parent_item_id && job.sections.length ? `<button class="icon-btn move" data-move-item="${it.id}" title="Move to another section" aria-label="Move to section">⇅</button>` : ''}<button class="icon-btn" data-del-item="${it.id}" title="Remove line" aria-label="Remove line">×</button></td>
     </tr>`;
 }
 
@@ -2226,6 +2228,14 @@ function bindJob(view) {
       if (altB) { if (await alternativesModal(Number(altB.dataset.alts))) drawJob(view); return; }
       const subB = t.closest('[data-subhire]');
       if (subB) { if (await subHireModal(Number(subB.dataset.subhire))) drawJob(view); return; }
+      const nc = t.closest('[data-no-charge]');
+      if (nc) {   // on the quote and invoice, but not charged for - or charged again
+        const line = S.job.items.find((x) => x.id === Number(nc.dataset.noCharge));
+        S.job = await put(`/items/${line.id}`, { no_charge: line.no_charge ? 0 : 1 });
+        drawJob(view);
+        toast(line.no_charge ? `${line.description}: charged again` : `${line.description}: no charge — shown as Included`, 'ok');
+        return;
+      }
       if (t.closest('[data-del-item]')) {
         S.job = await del(`/items/${t.closest('[data-del-item]').dataset.delItem}`);
         drawJob(view);
@@ -6982,7 +6992,7 @@ Hire period: ${plural(job.hire_days || daysBetween(job.start_date, job.end_date)
     return `<tr class="grp"><td colspan="${cols}">${KIND_LABEL[k]}</td></tr>` + its.map((it) => isRun(it)
       ? `<tr class="run-row"><td><strong>${esc(it.description)}</strong> <span class="muted">(${isStage(it) ? 'each stage' : 'each'}: ${esc(metaOf(it).summary || '')})</span></td>${cells(it, k, { run: true })}</tr>`
       : isIncluded(it) ? `<tr class="acc"><td><span class="acc-mark">↳</span>${desc(it)}</td>${cells(it, k, { included: true })}</tr>`
-        : `<tr class="${it.parent_item_id ? 'acc' : ''}"><td>${it.parent_item_id ? '<span class="acc-mark">↳</span>' : ''}${desc(it)}${pkgContents(it)}</td>${cells(it, k)}</tr>`).join('') +
+        : `<tr class="${it.parent_item_id ? 'acc' : ''}"><td>${it.parent_item_id ? '<span class="acc-mark">↳</span>' : ''}${desc(it)}${pkgContents(it)}</td>${cells(it, k, { included: isFree(it) })}</tr>`).join('') +
       (L.show_subtotals ? `<tr class="sub"><td colspan="${cols - 1}" class="n">${KIND_LABEL[k]} subtotal</td><td class="n">${money(t[k])}</td></tr>` : '');
   }).join('');
   const blockHTML = {
@@ -7067,9 +7077,9 @@ function templateData(job, s, doc) {
       label: KIND_LABEL[k], subtotal: money(t[k]),
       items: its.map((it) => ({
         description: it.description || '', brand: it.product_brand || '', code: it.product_sku || '', quantity: num(it.quantity),
-        rate: isRun(it) ? '' : money(it.unit_price), days: k === 'rental' && !isRun(it) ? num(it.effective_days) : '',
-        discount: it.discount_pct ? `${num(it.discount_pct)}%` : '', total: isRun(it) ? '' : isIncluded(it) ? 'Included' : money(it.line_total),
-        is_accessory: !!it.parent_item_id, is_included: isIncluded(it), summary: isRun(it) ? (metaOf(it).summary || '') : '',
+        rate: isRun(it) || isFree(it) ? '' : money(it.unit_price), days: k === 'rental' && !isRun(it) && !isFree(it) ? num(it.effective_days) : '',
+        discount: it.discount_pct && !isFree(it) ? `${num(it.discount_pct)}%` : '', total: isRun(it) ? '' : isFree(it) ? 'Included' : money(it.line_total),
+        is_accessory: !!it.parent_item_id, is_included: isFree(it), summary: isRun(it) ? (metaOf(it).summary || '') : '',
         contents: (it.pkg_contents || []).map((c) => ({ quantity: num(c.qty), name: c.name })),
       })),
     } : null;
@@ -8413,10 +8423,10 @@ Hire period: ${plural(job.hire_days || daysBetween(job.start_date, job.end_date)
       ${hasRental ? '<td class="n"></td>' : ''}${anyDisc ? '<td class="n"></td>' : ''}<td class="n"></td></tr>` : isIncluded(it) ? `<tr class="acc">
       <td><span class="acc-mark">↳</span>${brandedDesc(it)}</td><td class="n">${num(it.quantity)}</td><td class="n"></td>
       ${hasRental ? '<td class="n"></td>' : ''}${anyDisc ? '<td class="n"></td>' : ''}<td class="n">Included</td></tr>` : `<tr class="${it.parent_item_id ? 'acc' : ''}">
-      <td>${it.parent_item_id ? '<span class="acc-mark">↳</span>' : ''}${brandedDesc(it)}${pkgContents(it)}</td><td class="n">${num(it.quantity)}</td><td class="n">${money(it.unit_price)}</td>
-      ${hasRental ? `<td class="n">${k === 'rental' ? num(it.effective_days) : ''}</td>` : ''}
-      ${anyDisc ? `<td class="n">${it.discount_pct ? num(it.discount_pct) + '%' : ''}</td>` : ''}
-      <td class="n">${money(it.line_total)}</td></tr>`).join('') +
+      <td>${it.parent_item_id ? '<span class="acc-mark">↳</span>' : ''}${brandedDesc(it)}${pkgContents(it)}</td><td class="n">${num(it.quantity)}</td><td class="n">${isFree(it) ? '' : money(it.unit_price)}</td>
+      ${hasRental ? `<td class="n">${k === 'rental' && !isFree(it) ? num(it.effective_days) : ''}</td>` : ''}
+      ${anyDisc ? `<td class="n">${it.discount_pct && !isFree(it) ? num(it.discount_pct) + '%' : ''}</td>` : ''}
+      <td class="n">${isFree(it) ? 'Included' : money(it.line_total)}</td></tr>`).join('') +
       `<tr class="sub"><td colspan="${cols - 1}" class="n">${KIND_LABEL[k]} subtotal</td><td class="n">${money(t[k])}</td></tr>`;
   }).join('');
 

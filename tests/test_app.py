@@ -1306,6 +1306,31 @@ class TestJobRenumber(ServerCase):
         self.assertIn("job numbers in date order", c.get("/activity")[1][0]["summary"])
 
 
+class TestNoCharge(ServerCase):
+    def test_line_on_quote_but_not_charged(self):
+        c = self.c
+        _, iem = c.post("/products", {"name": "NC In-Ear Monitors", "sku": "NC-IEM", "quantity": 4, "day_rate": 25})
+        _, desk = c.post("/products", {"name": "NC Desk", "sku": "NC-DESK", "quantity": 1, "day_rate": 100})
+        job = self.new_job()
+        c.post(f"/jobs/{job['id']}/items", {"product_id": desk["id"], "quantity": 1})
+        job = c.post(f"/jobs/{job['id']}/items", {"product_id": iem["id"], "quantity": 2})[1]
+        line = next(i for i in job["items"] if i["product_id"] == iem["id"])
+        before = job["totals"]["rental"]
+        job = c.put(f"/items/{line['id']}", {"no_charge": 1})[1]
+        line = next(i for i in job["items"] if i["product_id"] == iem["id"])
+        self.assertEqual((line["no_charge"], line["unit_price"], line["line_total"]), (1, 25, 0))   # its rate is kept
+        self.assertEqual(job["totals"]["rental"], before - 2 * 25 * job["totals"]["charge_days"])
+        # on the quote as Included, not on invoice exports
+        status, r, data = c.request("POST", "/api/invoices/pdf", {"ids": [job["id"]], "doc": "quote"}, raw=True)
+        text = b"".join(zlib.decompress(m) for m in re.findall(rb"stream\n(.*?)\nendstream", data, re.S))
+        self.assertIn(b"NC In-Ear Monitors", text)
+        self.assertIn(b"Included", text)
+        self.assertIn("no charge", c.get("/activity")[1][0]["summary"])
+        # charged again
+        job = c.put(f"/items/{line['id']}", {"no_charge": 0})[1]
+        self.assertEqual(job["totals"]["rental"], before)
+
+
 class TestDayRates(ServerCase):
     def test_rules_usual_client_job_and_invoiced(self):
         c = self.c

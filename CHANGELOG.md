@@ -2,6 +2,12 @@
 
 Every version of Horan Event Tracking. The same list is in the app under **Settings → Change log**. The 🤖 line on each version says which AI model wrote it; see [AI_DISCLOSURE.md](AI_DISCLOSURE.md).
 
+## 1.42.0 — 2026-12-09 · No charge: items on the quote without a price
+
+- The £ button on a job line sets it to No charge: it stays on the quote, invoice and PDF with its quantity, showing Included instead of a price — e.g. IEMs, a drum loom or spare XLRs on an engineer-only gig. Its day rate is kept, so pressing £ again charges for it.
+
+🤖 Written by Claude (Anthropic) using Claude Code, directed and tested by James Horan
+
 ## 1.41.0 — 2026-12-09 · Number jobs by date
 
 - Jobs & quotes → Number by date… puts job numbers in date order for jobs not invoiced yet — e.g. a party added later for April moves between January’s and May’s. Invoiced jobs keep their numbers, no numbers are skipped, and you see every change first. Invoice numbers follow, as they’re the job number until the invoice is issued.
